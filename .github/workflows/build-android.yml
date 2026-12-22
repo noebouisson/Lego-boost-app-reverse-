@@ -1,0 +1,100 @@
+name: Build Android app
+
+on:
+  push:
+    branches: ["**"]
+    paths: ["android/**", ".github/workflows/build-android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
+      - name: Test the engine and build the app
+        working-directory: android
+        run: ./gradlew :core:test :app:lintVitalRelease :app:assembleRelease -PbuildNumber=${{ github.run_number }} --continue --console=plain
+
+      - name: Package the APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk Blockwork.apk && ls -l Blockwork.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: Blockwork.apk
+
+  # L'app est essayée comme par un utilisateur, sur un téléphone et une tablette simulés.
+  try:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 34, arch: x86_64, essai: complet }
+          - { api: 26, arch: x86, essai: court }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Use the app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: ${{ matrix.arch }}
+          target: google_apis
+          ram-size: 3072M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: android/e2e/lancer.sh ${{ matrix.essai }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-${{ matrix.api }}
+          path: captures
+
+  publish:
+    needs: try
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: captures-34
+          path: captures
+      - name: Publish the APK as a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete android-latest --yes --cleanup-tag || true
+          gh release create android-latest Blockwork.apk captures/*.png \
+            --title "Version Android" \
+            --notes "À ouvrir sur un téléphone ou une tablette Android 8 ou plus récent. Compilée automatiquement depuis $GITHUB_SHA." \
+            --prerelease \
+            --target "$GITHUB_SHA"

@@ -3,6 +3,8 @@ name: Build iPad app
 on:
   push:
     branches: ["**"]
+    # La version Android a sa propre compilation.
+    paths-ignore: ["android/**", ".github/workflows/build-android.yml"]
   workflow_dispatch:
 
 permissions:

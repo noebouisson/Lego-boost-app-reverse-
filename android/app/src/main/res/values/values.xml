@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nom" translatable="false">Blockwork</string>
+    <color name="fond">#1A1C26</color>
+    <style name="Blockwork" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fond</item>
+    </style>
+</resources>
