@@ -1,6 +1,6 @@
 import BlockEngine
 
-/// Les niveaux du mode Aventures.
+/// Les niveaux en blocs.
 public enum AdventureCatalog {
 
     public static let worlds: [AdventureWorld] = [
@@ -11,10 +11,6 @@ public enum AdventureCatalog {
     ]
 
     public static let levels: [AdventureLevel] = worlds.flatMap(\.levels)
-
-    public static func level(after id: Int) -> AdventureLevel? {
-        levels.first { $0.id == id + 1 }
-    }
 
     // MARK: - Monde 1
 
@@ -185,7 +181,7 @@ public enum AdventureCatalog {
             threeStars: 8, twoStars: 10),
     ]
 
-    private static func repeated(_ times: Int, _ steps: [MissionStep]) -> [MissionStep] {
+    static func repeated(_ times: Int, _ steps: [MissionStep]) -> [MissionStep] {
         Array(repeating: steps, count: times).flatMap { $0 }
     }
 }

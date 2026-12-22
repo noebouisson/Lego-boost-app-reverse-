@@ -77,12 +77,14 @@ public struct AdventureLevel: Identifiable, Equatable, Sendable {
     public var title: String
     public var mission: String
     public var hint: String
-    /// Blocs proposés dans la palette.
-    public var blocks: [Opcode]
+    /// Blocs proposés dans la palette (niveaux en blocs).
+    public var blocks: [Opcode] = []
+    /// Texte de départ (niveaux Python).
+    public var starterCode = ""
     /// Tous les objectifs doivent être atteints dans une même exécution.
     public var goals: [MissionGoal]
     public var rules: [MissionRule] = []
-    /// Nombre maximal de blocs pour 3 et 2 étoiles.
+    /// Taille maximale du programme, en blocs ou en lignes, pour 3 et 2 étoiles.
     public var threeStars: Int
     public var twoStars: Int
 
@@ -96,7 +98,7 @@ public struct AdventureLevel: Identifiable, Equatable, Sendable {
         }
     }
 
-    public func stars(forBlockCount count: Int) -> Int {
+    public func stars(forSize count: Int) -> Int {
         count <= threeStars ? 3 : (count <= twoStars ? 2 : 1)
     }
 

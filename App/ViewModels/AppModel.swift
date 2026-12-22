@@ -2,6 +2,7 @@ import AppCore
 import BlockEngine
 import HubLink
 import Observation
+import PythonEngine
 import SwiftUI
 
 /// État partagé de l'app : connexion au hub (réel ou simulé) et exécution des programmes.
@@ -27,12 +28,14 @@ final class AppModel {
     private(set) var mode: HubMode
     private(set) var hub = HubState()
     private(set) var execution = ExecutionState()
+    private(set) var python = PythonState()
     private(set) var mission: MissionStatus?
     private(set) var log: [HubLogEntry] = []
     private(set) var simulatorLog: [String] = []
 
     @ObservationIgnored private var session: HubSession!
     @ObservationIgnored private var interpreter: Interpreter!
+    @ObservationIgnored private var pythonRunner: PythonRunner!
     @ObservationIgnored private var missionDevice: MissionDevice!
     @ObservationIgnored private var missionTask: Task<Void, Never>?
     @ObservationIgnored private var simulated: SimulatedTransport?
@@ -55,10 +58,12 @@ final class AppModel {
         clearMission()
         let oldSession = session
         let oldInterpreter = interpreter
+        let oldPython = pythonRunner
         mode = newMode
         rebuild()
         Task {
             await oldInterpreter?.stop()
+            await oldPython?.stop()
             await oldSession?.disconnect()
         }
     }
@@ -99,29 +104,66 @@ final class AppModel {
         Task { await interpreter?.start(project) }
     }
 
+    func run(python code: String) {
+        let runner = pythonRunner
+        Task { await runner?.start(code) }
+    }
+
     func stop() {
         clearMission()
         let interpreter = interpreter
-        Task { await interpreter?.stop() }
+        let runner = pythonRunner
+        Task {
+            await interpreter?.stop()
+            await runner?.stop()
+        }
+    }
+
+    /// Oublie la sortie et l'erreur du dernier programme Python.
+    func clearPythonOutput() {
+        guard !python.isRunning else { return }
+        python = PythonState()
     }
 
     // MARK: - Aventures
 
-    /// Lance le programme d'un niveau et juge la mission pendant qu'il tourne.
+    /// Façon de piloter un programme, en blocs ou en Python.
+    private struct ProgramControl: Sendable {
+        var start: @Sendable () async -> Void
+        var stop: @Sendable () async -> Void
+        var isRunning: @Sendable () async -> Bool
+    }
+
+    /// Lance le programme d'un niveau en blocs et juge la mission pendant qu'il tourne.
     func run(_ project: Project, for level: AdventureLevel) {
+        guard let interpreter else { return }
+        attempt(level, size: AdventureLevel.blockCount(of: project),
+                ProgramControl(start: { await interpreter.start(project) }, stop: { await interpreter.stop() },
+                               isRunning: { await interpreter.state.isRunning }))
+    }
+
+    /// Même chose pour un niveau Python.
+    func run(python code: String, for level: AdventureLevel) {
+        guard let runner = pythonRunner else { return }
+        attempt(level, size: PythonRunner.lineCount(of: code),
+                ProgramControl(start: { await runner.start(code) }, stop: { await runner.stop() },
+                               isRunning: { runner.state.isRunning }))
+    }
+
+    private func attempt(_ level: AdventureLevel, size: Int, _ program: ProgramControl) {
         clearMission()
-        guard let interpreter, let device = missionDevice else { return }
-        let stars = level.stars(forBlockCount: AdventureLevel.blockCount(of: project))
+        guard let device = missionDevice else { return }
+        let stars = level.stars(forSize: size)
         mission = .running(MissionProgress())
         missionTask = Task { [weak self, sounds] in
-            await interpreter.stop()
+            await program.stop()
             guard !Task.isCancelled else { return }
             await device.begin(level)
             guard !Task.isCancelled else { return }
-            await interpreter.start(project)
+            await program.start()
             while !Task.isCancelled {
                 // L'état est lu avant la progression : un programme fini a déjà tout signalé.
-                let isRunning = await interpreter.state.isRunning
+                let isRunning = await program.isRunning()
                 guard !Task.isCancelled else { break }
                 let progress = device.progress
                 if progress.isComplete {
@@ -130,21 +172,21 @@ final class AppModel {
                     // Laisse voir la dernière action avant de tout arrêter.
                     try? await Task.sleep(nanoseconds: 800_000_000)
                     guard !Task.isCancelled else { return }
-                    await interpreter.stop()
+                    await program.stop()
                     await sounds.play(.success)
                     return
                 }
                 if progress.brokeRule || !isRunning {
                     device.end()
                     self?.mission = .failed(progress)
-                    await interpreter.stop()
+                    await program.stop()
                     return
                 }
                 if self?.mission != .running(progress) { self?.mission = .running(progress) }
                 try? await Task.sleep(nanoseconds: 80_000_000)
             }
             // Arrêté pendant le démarrage : le programme ne doit pas continuer seul.
-            await interpreter.stop()
+            await program.stop()
         }
     }
 
@@ -218,6 +260,13 @@ final class AppModel {
             continuation.yield(state)
         }
 
+        // Seul l'état le plus récent compte : la sortie complète est dedans.
+        let (pythonStates, pythonContinuation) = AsyncStream<PythonState>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        python = PythonState()
+        pythonRunner = PythonRunner(device: device) { state in
+            pythonContinuation.yield(state)
+        }
+
         let hubStates = session.states()
         let entries = session.log.stream()
         listeners.append(Task { [weak self] in
@@ -225,6 +274,9 @@ final class AppModel {
         })
         listeners.append(Task { [weak self] in
             for await state in executionStates { self?.execution = state }
+        })
+        listeners.append(Task { [weak self] in
+            for await state in pythonStates { self?.python = state }
         })
         listeners.append(Task { [weak self] in
             for await entry in entries { self?.append(entry) }

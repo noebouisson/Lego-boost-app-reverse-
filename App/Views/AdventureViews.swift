@@ -47,6 +47,7 @@ struct StarRow: View {
 /// Chemin horizontal de niveaux, un tronçon par monde.
 struct AdventureMapView: View {
     let store: AdventureStore
+    private var track: AdventureTrack { store.track }
 
     @State private var progress = AdventureProgress()
     @State private var opened: AdventureLevel?
@@ -57,7 +58,7 @@ struct AdventureMapView: View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: "star.fill").foregroundStyle(Theme.star)
-                Text("\(progress.totalStars) / \(AdventureCatalog.levels.count * 3)")
+                Text("\(progress.totalStars) / \(track.levels.count * 3)")
                     .foregroundStyle(.white)
             }
             .font(.system(size: 20, weight: .heavy, design: .rounded))
@@ -67,7 +68,7 @@ struct AdventureMapView: View {
                 ScrollViewReader { scroller in
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 0) {
-                            ForEach(AdventureCatalog.worlds) { world in
+                            ForEach(track.worlds) { world in
                                 section(world, height: proxy.size.height)
                             }
                         }
@@ -76,11 +77,11 @@ struct AdventureMapView: View {
                     }
                     .onAppear {
                         reload()
-                        scroller.scrollTo(store.loadProgress().currentLevel.id, anchor: .center)
+                        scroller.scrollTo(track.currentLevel(store.loadProgress()).id, anchor: .center)
                         #if DEBUG
                         // Captures d'écran automatiques : « -niveauOuvert 2 » ouvre directement un niveau.
                         let id = UserDefaults.standard.integer(forKey: "niveauOuvert")
-                        if id > 0 { opened = AdventureCatalog.levels.first { $0.id == id } }
+                        if id > 0 { opened = track.levels.first { $0.id == id } }
                         #endif
                     }
                 }
@@ -123,7 +124,7 @@ struct AdventureMapView: View {
     /// Fond coloré de chaque monde.
     private var landscape: some View {
         HStack(spacing: 0) {
-            ForEach(AdventureCatalog.worlds) { world in
+            ForEach(track.worlds) { world in
                 LinearGradient(colors: [Theme.color(forWorld: world.id).opacity(0.12),
                                         Theme.color(forWorld: world.id).opacity(0.38)],
                                startPoint: .top, endPoint: .bottom)
@@ -133,7 +134,7 @@ struct AdventureMapView: View {
     }
 
     private func road(height: CGFloat) -> some View {
-        let unlocked = progress.currentLevel.id
+        let unlocked = track.currentLevel(progress).id
         return Canvas { context, _ in
             func path(upTo count: Int) -> Path {
                 var path = Path()
@@ -152,16 +153,16 @@ struct AdventureMapView: View {
                 return path
             }
             let style = StrokeStyle(lineWidth: 16, lineCap: .round, lineJoin: .round)
-            context.stroke(path(upTo: AdventureCatalog.levels.count), with: .color(.white.opacity(0.14)), style: style)
+            context.stroke(path(upTo: track.levels.count), with: .color(.white.opacity(0.14)), style: style)
             context.stroke(path(upTo: unlocked), with: .color(Theme.star.opacity(0.75)), style: style)
         }
-        .frame(width: Self.columnWidth * CGFloat(AdventureCatalog.levels.count), height: height)
+        .frame(width: Self.columnWidth * CGFloat(track.levels.count), height: height)
         .allowsHitTesting(false)
     }
 
     private func node(_ level: AdventureLevel, world: AdventureWorld) -> some View {
         let isUnlocked = progress.isUnlocked(level)
-        let isCurrent = progress.currentLevel.id == level.id
+        let isCurrent = track.currentLevel(progress).id == level.id
         // La bulle est centrée sur le chemin ; étoiles et titre sont posés dessous.
         return Button {
             opened = level
@@ -217,16 +218,15 @@ struct AdventurePlayView: View {
 
     var body: some View {
         ZStack {
-            EditorView(project: store.program(for: level), store: store.programs, level: level)
-                .id(level.id)
+            editor.id(level.id)
             if case .succeeded(let stars) = app.mission {
-                VictoryView(level: level, stars: stars,
+                VictoryView(level: level, unit: store.track.sizeUnit, stars: stars,
                             onReplay: { app.stop() },
                             onMap: {
                                 app.stop()
                                 dismiss()
                             },
-                            onNext: AdventureCatalog.level(after: level.id).map { next in
+                            onNext: store.track.level(after: level).map { next in
                                 {
                                     app.stop()
                                     level = next
@@ -243,13 +243,23 @@ struct AdventurePlayView: View {
             try? store.save(progress)
         }
     }
+
+    @ViewBuilder
+    private var editor: some View {
+        switch store.track {
+        case .blocks: EditorView(project: store.program(for: level), store: store.programs, level: level)
+        case .python: PythonEditorView(project: store.code(for: level), store: store.codes, level: level)
+        }
+    }
 }
 
 /// Mission, avancement, indice et barème, sous la barre du haut.
 struct MissionPanel: View {
     @Environment(AppModel.self) private var app
     let level: AdventureLevel
-    let blockCount: Int
+    let track: AdventureTrack
+    /// Nombre de blocs ou de lignes du programme.
+    let size: Int
 
     @State private var showsHint = false
 
@@ -264,8 +274,8 @@ struct MissionPanel: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
                 VStack(spacing: 2) {
-                    StarRow(count: level.stars(forBlockCount: blockCount), size: 14)
-                    Text("\(blockCount) bloc\(blockCount > 1 ? "s" : "") · 3★ = \(level.threeStars)")
+                    StarRow(count: level.stars(forSize: size), size: 14)
+                    Text("\(size) \(track.sizeUnit)\(size > 1 ? "s" : "") · 3★ = \(level.threeStars)")
                         .font(.system(size: 12, weight: .semibold, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
@@ -320,6 +330,7 @@ struct MissionPanel: View {
 /// Écran de victoire : étoiles qui apparaissent une à une.
 struct VictoryView: View {
     let level: AdventureLevel
+    let unit: String
     let stars: Int
     let onReplay: () -> Void
     let onMap: () -> Void
@@ -347,7 +358,7 @@ struct VictoryView: View {
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(stars) étoiles sur 3")
-                Text(stars == 3 ? "Parfait !" : "Essaie avec \(level.threeStars) bloc\(level.threeStars > 1 ? "s" : "") ou moins pour 3 étoiles.")
+                Text(stars == 3 ? "Parfait !" : "Essaie avec \(level.threeStars) \(unit)\(level.threeStars > 1 ? "s" : "") ou moins pour 3 étoiles.")
                     .font(.system(size: 18, weight: .semibold, design: .rounded))
                     .foregroundStyle(.white.opacity(0.8))
                 HStack(spacing: 14) {

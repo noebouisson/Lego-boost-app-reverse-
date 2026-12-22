@@ -122,16 +122,21 @@ extension Interpreter {
         }
     }
 
+    func isTilted(_ sensors: SensorSnapshot, _ direction: TiltDirection) -> Bool {
+        sensors.isTilted(direction, threshold: options.tiltThreshold)
+    }
+}
+
+extension SensorSnapshot {
     /// Correspondance axes → directions.
     /// NON VÉRIFIÉ sur le matériel : le sens des axes X et Y du hub reste à confirmer.
-    func isTilted(_ sensors: SensorSnapshot, _ direction: TiltDirection) -> Bool {
-        let threshold = options.tiltThreshold
+    public func isTilted(_ direction: TiltDirection, threshold: Double = 20) -> Bool {
         switch direction {
-        case .any: return abs(sensors.tiltX) >= threshold || abs(sensors.tiltY) >= threshold
-        case .right: return sensors.tiltX >= threshold
-        case .left: return sensors.tiltX <= -threshold
-        case .forward: return sensors.tiltY >= threshold
-        case .backward: return sensors.tiltY <= -threshold
+        case .any: return abs(tiltX) >= threshold || abs(tiltY) >= threshold
+        case .right: return tiltX >= threshold
+        case .left: return tiltX <= -threshold
+        case .forward: return tiltY >= threshold
+        case .backward: return tiltY <= -threshold
         }
     }
 }

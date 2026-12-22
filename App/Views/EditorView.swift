@@ -28,8 +28,8 @@ struct EditorView: View {
                         VStack(spacing: 10) {
                             topBar
                             if let level {
-                                MissionPanel(level: level,
-                                             blockCount: AdventureLevel.blockCount(of: editor.project))
+                                MissionPanel(level: level, track: .blocks,
+                                             size: AdventureLevel.blockCount(of: editor.project))
                             }
                         }
                     }
@@ -135,28 +135,13 @@ struct EditorView: View {
     }
 
     private var runButton: some View {
-        let isRunning = app.execution.isRunning
-        return Button {
-            if isRunning {
-                app.stop()
-            } else if app.hub.isConnected {
-                if let level {
-                    app.run(editor.project, for: level)
-                } else {
-                    app.run(editor.project)
-                }
+        RunButton(isRunning: app.execution.isRunning, showsHub: $showsHub) {
+            if let level {
+                app.run(editor.project, for: level)
             } else {
-                showsHub = true
+                app.run(editor.project)
             }
-        } label: {
-            Label(isRunning ? "Arrêter" : "Lancer", systemImage: isRunning ? "stop.fill" : "play.fill")
-                .font(.system(size: 18, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 20)
-                .frame(height: 48)
-                .background(Capsule().fill(isRunning ? Color.red : Color(red: 0.18, green: 0.70, blue: 0.35)))
         }
-        .buttonStyle(.plain)
     }
 
     // MARK: - Panneaux flottants
@@ -229,5 +214,33 @@ struct EditorView: View {
             }
         }
         .allowsHitTesting(false)
+    }
+}
+
+/// Lancer / Arrêter. Sans hub connecté, ouvre la feuille de connexion.
+struct RunButton: View {
+    @Environment(AppModel.self) private var app
+    let isRunning: Bool
+    @Binding var showsHub: Bool
+    let run: () -> Void
+
+    var body: some View {
+        Button {
+            if isRunning {
+                app.stop()
+            } else if app.hub.isConnected {
+                run()
+            } else {
+                showsHub = true
+            }
+        } label: {
+            Label(isRunning ? "Arrêter" : "Lancer", systemImage: isRunning ? "stop.fill" : "play.fill")
+                .font(.system(size: 18, weight: .bold, design: .rounded))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 20)
+                .frame(height: 48)
+                .background(Capsule().fill(isRunning ? Color.red : Color(red: 0.18, green: 0.70, blue: 0.35)))
+        }
+        .buttonStyle(.plain)
     }
 }

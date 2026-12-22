@@ -16,30 +16,33 @@ public struct AdventureProgress: Codable, Equatable, Sendable {
         level.id == 1 || (stars[level.id - 1] ?? 0) > 0
     }
 
-    /// Premier niveau ouvert et pas encore réussi, ou le dernier si tout est fini.
-    public var currentLevel: AdventureLevel {
-        AdventureCatalog.levels.first { stars(for: $0) == 0 } ?? AdventureCatalog.levels[AdventureCatalog.levels.count - 1]
-    }
-
     /// Garde la meilleure note.
     public mutating func record(_ count: Int, for level: AdventureLevel) {
         stars[level.id] = max(stars(for: level), min(3, count))
     }
 }
 
-/// Sauvegarde de la progression et du programme de chaque niveau.
+/// Sauvegarde d'une aventure : progression et programme de chaque niveau.
 public final class AdventureStore: @unchecked Sendable {
+    public let track: AdventureTrack
+    /// Programmes en blocs.
     public let programs: ProjectStore
+    /// Programmes Python.
+    public let codes: DocumentStore<PythonProject>
     private let progressURL: URL
 
-    public init(directory: URL) {
-        programs = ProjectStore(directory: directory.appendingPathComponent("Programmes", isDirectory: true))
+    public init(track: AdventureTrack, directory: URL) {
+        self.track = track
+        let folder = directory.appendingPathComponent("Programmes", isDirectory: true)
+        programs = ProjectStore(directory: folder)
+        codes = DocumentStore(directory: folder)
         progressURL = directory.appendingPathComponent("progression.json")
     }
 
-    public static func defaultDirectory() -> URL {
-        ProjectStore.defaultDirectory().deletingLastPathComponent()
-            .appendingPathComponent("Aventures", isDirectory: true)
+    /// Aventure rangée dans les documents de l'app.
+    public convenience init(track: AdventureTrack) {
+        self.init(track: track, directory: ProjectStore.defaultDirectory().deletingLastPathComponent()
+            .appendingPathComponent(track.folderName, isDirectory: true))
     }
 
     public func loadProgress() -> AdventureProgress {
@@ -51,7 +54,7 @@ public final class AdventureStore: @unchecked Sendable {
         try JSONEncoder().encode(progress).write(to: progressURL, options: .atomic)
     }
 
-    /// Programme en cours pour ce niveau, ou un programme de départ.
+    /// Programme en cours pour ce niveau en blocs, ou un programme de départ.
     public func program(for level: AdventureLevel) -> Project {
         let id = Self.programID(for: level)
         if let saved = programs.load(id) { return saved }
@@ -59,6 +62,12 @@ public final class AdventureStore: @unchecked Sendable {
         return Project(id: id, name: level.title, scripts: [
             Script(x: 80, y: 160, blocks: [BlockCatalog.makeBlock(trigger)]),
         ])
+    }
+
+    /// Code en cours pour ce niveau Python, ou le texte de départ.
+    public func code(for level: AdventureLevel) -> PythonProject {
+        let id = Self.programID(for: level)
+        return codes.load(id) ?? PythonProject(id: id, name: level.title, code: level.starterCode)
     }
 
     /// Identifiant fixe, pour retrouver le programme d'un niveau.

@@ -97,8 +97,14 @@ jobs:
             sleep 15
             xcrun simctl io "$device" screenshot "$name.png"
           }
-          shoot carte -ongletAccueil Aventures
-          shoot niveau -ongletAccueil Aventures -niveauOuvert 2
+          shoot carte -ongletAccueil Aventures -langage Python
+          shoot niveau -ongletAccueil Aventures -langage Blocs -niveauOuvert 2
+          shoot python -ongletAccueil Aventures -langage Python -niveauOuvert 6
+          shoot victoire -ongletAccueil Aventures -langage Python -niveauOuvert 2 \
+            -codeDemo 'robot.avance(2)\nrobot.lumiere("vert")'
+          shoot erreur -ongletAccueil Aventures -langage Python -niveauOuvert 7 \
+            -codeDemo 'print("Bonjour !")\nfor i in range(3):\n    robot.avance(0.2)\nrobot.avanse(1)'
+          shoot projets -ongletAccueil 'Mes projets' -langage Python
 
       - name: Package the simulator app
         run: |
@@ -108,4 +114,4 @@ jobs:
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload latest-build carte.png niveau.png Blockwork-simulateur.zip --clobber
+        run: gh release upload latest-build ./*.png Blockwork-simulateur.zip --clobber

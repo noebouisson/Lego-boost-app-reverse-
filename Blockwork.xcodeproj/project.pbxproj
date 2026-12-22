@@ -10,6 +10,7 @@
 		B10C00000000000000000101 /* HubLink in Frameworks */ = {isa = PBXBuildFile; productRef = B10C00000000000000000201 /* HubLink */; };
 		B10C00000000000000000102 /* BlockEngine in Frameworks */ = {isa = PBXBuildFile; productRef = B10C00000000000000000202 /* BlockEngine */; };
 		B10C00000000000000000103 /* AppCore in Frameworks */ = {isa = PBXBuildFile; productRef = B10C00000000000000000203 /* AppCore */; };
+		B10C00000000000000000104 /* PythonEngine in Frameworks */ = {isa = PBXBuildFile; productRef = B10C00000000000000000204 /* PythonEngine */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -32,6 +33,7 @@
 				B10C00000000000000000101 /* HubLink in Frameworks */,
 				B10C00000000000000000102 /* BlockEngine in Frameworks */,
 				B10C00000000000000000103 /* AppCore in Frameworks */,
+				B10C00000000000000000104 /* PythonEngine in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -77,6 +79,7 @@
 				B10C00000000000000000201 /* HubLink */,
 				B10C00000000000000000202 /* BlockEngine */,
 				B10C00000000000000000203 /* AppCore */,
+				B10C00000000000000000204 /* PythonEngine */,
 			);
 			productName = Blockwork;
 			productReference = B10C00000000000000000301 /* Blockwork.app */;
@@ -283,6 +286,10 @@
 		B10C00000000000000000203 /* AppCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = AppCore;
+		};
+		B10C00000000000000000204 /* PythonEngine */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PythonEngine;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

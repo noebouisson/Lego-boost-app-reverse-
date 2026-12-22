@@ -32,8 +32,14 @@ Ou dans Xcode : ouvrir `Packages/BoostCore/Package.swift`, puis ⌘U.
 
 ## Mode Aventures
 
-20 niveaux en 4 mondes. L'app juge ce que le programme fait faire au robot, pas les blocs utilisés.
-Les niveaux sont dans `Packages/BoostCore/Sources/AppCore/Adventure/AdventureCatalog.swift`.
+20 niveaux en blocs et 20 niveaux Python, en 4 mondes chacun. L'app juge ce que le programme fait faire au robot, pas l'écriture du programme.
+Les niveaux sont dans `Packages/BoostCore/Sources/AppCore/Adventure/` (`AdventureCatalog.swift` et `PythonCatalog.swift`).
+
+## Mode Python
+
+Un petit interpréteur maison : variables, calculs, textes, listes, `if`, `for`, `while`, `def`, `print`.
+Pas de `import`, de classes, de dictionnaires ni de fichiers. Les commandes du robot sont dans
+`Packages/BoostCore/Sources/PythonEngine/RobotLibrary.swift`, et l'aide est dans l'app (bouton « ? »).
 
 ## Organisation
 
@@ -41,6 +47,7 @@ Les niveaux sont dans `Packages/BoostCore/Sources/AppCore/Adventure/AdventureCat
 |---|---|
 | `Packages/BoostCore/Sources/HubLink` | Couche BLE : codec du protocole, Bluetooth, faux hub, session |
 | `Packages/BoostCore/Sources/BlockEngine` | Modèle des blocs, catalogue, interpréteur, opérations d'édition |
+| `Packages/BoostCore/Sources/PythonEngine` | Interpréteur Python, erreurs en français, aide à la saisie |
 | `Packages/BoostCore/Sources/AppCore` | Pont moteur ↔ BLE, sauvegarde des projets, calcul des cibles de dépôt |
 | `App` | App SwiftUI : accueil, éditeur, palette, connexion, sons |
 
