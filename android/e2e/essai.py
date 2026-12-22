@@ -78,6 +78,17 @@ def shot(label):
     print(time.strftime("%H:%M:%S"), "capture", label, flush=True)
 
 
+def scroll_to(pattern):
+    """Fait défiler une fenêtre vers le bas jusqu'à un élément."""
+    for _ in range(8):
+        matches = [n for n in nodes() if re.search(pattern, n[0])]
+        if matches:
+            return matches[0]
+        shell(f"input swipe {width // 2} {int(height * 0.75)} {width // 2} {int(height * 0.4)} 400")
+        time.sleep(1)
+    return find(pattern)
+
+
 def template(label):
     """Bloc de la palette, après l'avoir fait défiler si besoin."""
     for _ in range(6):
@@ -142,7 +153,7 @@ def python_project():
 
 
 size = re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1]
-width = max(int(s) for s in size)
+width, height = max(int(s) for s in size), min(int(s) for s in size)
 density = int(re.findall(r"\d+", shell("wm density"))[-1])
 is_phone = min(int(s) for s in size) * 160 // density < 560
 dp = density / 160 * (0.8 if is_phone else 1)
@@ -203,7 +214,7 @@ if mode == "complet":
     tap("^Lancer$")
     time.sleep(2)
     tap("^Hub simulé$")
-    log = find("LED : couleur")[0]
+    log = scroll_to("LED : couleur")[0]
     check(log.count("LED : couleur n° 6") == 4, "la lumière est bien dans la boucle, répétée 4 fois")
     tap("^Fermer$")
     drag(middle(find("^lumière$")), middle(find("^Corbeille$")))

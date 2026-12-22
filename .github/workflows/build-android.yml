@@ -48,8 +48,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: 34, arch: x86_64, essai: complet }
-          - { api: 26, arch: x86, essai: court }
+          - { appareil: telephone, api: 34, arch: x86_64, profile: pixel_6, forme: 1080x2340 420, essai: complet }
+          - { appareil: tablette, api: 34, arch: x86_64, profile: pixel_c, forme: 1600x2560 320, essai: complet }
+          - { appareil: petit-telephone, api: 26, arch: x86, profile: Nexus 5, forme: 1080x1920 480, essai: court }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -66,14 +67,15 @@ jobs:
           api-level: ${{ matrix.api }}
           arch: ${{ matrix.arch }}
           target: google_apis
+          profile: ${{ matrix.profile }}
           ram-size: 3072M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: android/e2e/lancer.sh ${{ matrix.essai }}
+          script: android/e2e/lancer.sh ${{ matrix.appareil }} ${{ matrix.essai }} ${{ matrix.forme }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: captures-${{ matrix.api }}
+          name: captures-${{ matrix.appareil }}
           path: captures
       # Aussi dans une publication à part, pour les voir même quand un essai échoue.
       - name: Publish the screenshots
@@ -84,8 +86,7 @@ jobs:
         run: |
           gh release view android-essais > /dev/null 2>&1 || gh release create android-essais --prerelease --latest=false \
             --title "Essais Android" --notes "Captures du dernier essai automatique." --target "$GITHUB_SHA" || true
-          cd captures && for file in *; do mv "$file" "api${{ matrix.api }}-$file"; done
-          gh release upload android-essais ./* --clobber
+          gh release upload android-essais captures/*.png --clobber
 
   publish:
     needs: try
@@ -96,7 +97,8 @@ jobs:
           name: apk
       - uses: actions/download-artifact@v4
         with:
-          name: captures-34
+          pattern: captures-*
+          merge-multiple: true
           path: captures
       - name: Publish the APK as a release
         env:
