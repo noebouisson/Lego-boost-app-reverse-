@@ -100,7 +100,12 @@ jobs:
           shoot carte -ongletAccueil Aventures
           shoot niveau -ongletAccueil Aventures -niveauOuvert 2
 
+      - name: Package the simulator app
+        run: |
+          lipo -archs build/Build/Products/Debug-iphonesimulator/Blockwork.app/Blockwork
+          ditto -c -k --keepParent build/Build/Products/Debug-iphonesimulator/Blockwork.app Blockwork-simulateur.zip
+
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload latest-build carte.png niveau.png --clobber
+        run: gh release upload latest-build carte.png niveau.png Blockwork-simulateur.zip --clobber
