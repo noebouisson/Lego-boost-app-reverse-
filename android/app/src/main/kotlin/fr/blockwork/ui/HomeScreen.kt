@@ -60,6 +60,7 @@ import fr.blockwork.blocks.allIds
 import fr.blockwork.python.PythonRunner
 import java.text.DateFormat
 import java.util.Date
+import java.util.Locale
 
 private enum class HomeTab(val title: String, val icon: ImageVector) {
     PROJECTS("Mes projets", Icons.Rounded.Layers), ADVENTURES("Aventures", Icons.Rounded.Map)
@@ -215,7 +216,7 @@ private fun Card(name: String, summary: String, modifiedAt: Double, icon: ImageV
         Spacer(Modifier.weight(1f))
         Text(name, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(summary, color = Theme.faint, fontSize = 14.sp)
-        Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date((modifiedAt * 1000).toLong())),
+        Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.FRENCH).format(Date((modifiedAt * 1000).toLong())),
             color = Theme.faint, fontSize = 13.sp)
     }
 }

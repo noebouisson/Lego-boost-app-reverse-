@@ -222,6 +222,25 @@ if mode == "complet":
     find("^1 script · 2 blocs$")
     shot("projets")
 
+def python_level():
+    """Niveau Python 1, gagné avec un bouton de raccourci."""
+    tap("^Aventures$")
+    tap("^Niveau 1, Bonjour robot$")
+    find("^Résultat$")
+    tap("^avance$")
+    if not any(n[0] == "Lancer" for n in nodes()):
+        shell("input keyevent 4")
+        time.sleep(1)
+    shot("niveau-python")
+    tap("^Lancer$")
+    find("^Mission réussie !$")
+    tap("^Carte$")
+    find("^3 / 60$")
+    shot("carte-python")
+
+
+tap("^Mes projets$")
 python_project()
+python_level()
 check(shell(f"pidof {APP}").strip() != "", "l'app est toujours en vie")
 check("FATAL EXCEPTION" not in shell("logcat -d -s AndroidRuntime:E"), "aucun plantage")

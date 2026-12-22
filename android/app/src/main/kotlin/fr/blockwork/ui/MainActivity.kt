@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -48,7 +46,8 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(darkColorScheme(primary = Theme.accent, onPrimary = Color.Black, surface = Theme.panel,
                 background = Theme.canvas, onSurface = Color.White, surfaceContainer = Theme.panel)) {
                 Surface(Modifier.fillMaxSize(), color = Theme.canvas, contentColor = Color.White) {
-                    BoxWithConstraints(Modifier.windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
+                    // Les barres du système sont cachées ; les vieux Android en gardent pourtant la place.
+                    BoxWithConstraints(Modifier.windowInsetsPadding(WindowInsets.displayCutout)) {
                         CompositionLocalProvider(LocalCompact provides (maxHeight < 600.dp), LocalContentColor provides Color.White) {
                             Root(app)
                         }

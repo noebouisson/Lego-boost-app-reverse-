@@ -1,6 +1,6 @@
 # Blockwork
 
-App iPad de programmation visuelle par blocs pour un hub robotique Bluetooth
+App iPad et Android de programmation visuelle par blocs pour un hub robotique Bluetooth
 compatible « LEGO Wireless Protocol 3.0 » (documentation publique :
 https://lego.github.io/lego-ble-wireless-protocol-docs/).
 
@@ -21,6 +21,19 @@ Il faut un Mac avec Xcode 16 ou plus récent.
 
 Sans iPad, choisis un simulateur iPad : l'app démarre en mode simulation (faux hub).
 
+## Installer sur Android
+
+Téléphone ou tablette, Android 8 ou plus récent. Aucun ordinateur nécessaire.
+
+1. Sur l'appareil, ouvre la page
+   [Version Android](https://github.com/noebouisson/Lego-boost-app-reverse-/releases/tag/android-latest)
+   et télécharge `Blockwork.apk`.
+2. Ouvre le fichier et accepte l'installation d'« applications inconnues » pour ton navigateur.
+3. Dans l'app, touche **Connecter** : choisis **Simulation**, ou **Hub réel** et accepte l'autorisation Bluetooth.
+
+La clé `android/app/blockwork.keystore` est publique : elle permet d'installer une mise à jour par-dessus
+l'ancienne version, mais ne prouve pas l'origine de l'app. À remplacer avant toute publication sur une boutique.
+
 ## Lancer les tests
 
 ```sh
@@ -29,6 +42,16 @@ swift test
 ```
 
 Ou dans Xcode : ouvrir `Packages/BoostCore/Package.swift`, puis ⌘U.
+
+Version Android (Java 17 suffit, sans les outils Android) :
+
+```sh
+cd android
+./gradlew -PcoreOnly :core:test
+```
+
+L'app Android est compilée puis essayée sur trois appareils simulés par
+`.github/workflows/build-android.yml` ; le parcours est dans `android/e2e/essai.py`.
 
 ## Mode Aventures
 
@@ -50,6 +73,8 @@ Pas de `import`, de classes, de dictionnaires ni de fichiers. Les commandes du r
 | `Packages/BoostCore/Sources/PythonEngine` | Interpréteur Python, erreurs en français, aide à la saisie |
 | `Packages/BoostCore/Sources/AppCore` | Pont moteur ↔ BLE, sauvegarde des projets, calcul des cibles de dépôt |
 | `App` | App SwiftUI : accueil, éditeur, palette, connexion, sons |
+| `android/core` | Les mêmes couches, réécrites en Kotlin, avec les mêmes tests |
+| `android/app` | App Android (Jetpack Compose) et Bluetooth Android |
 
 ## Points du protocole non couverts par la doc officielle
 
