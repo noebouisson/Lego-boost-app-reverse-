@@ -17,14 +17,24 @@ final class AppModel {
         var title: String { self == .real ? "Hub réel" : "Simulation" }
     }
 
+    /// Tentative en cours dans un niveau du mode Aventures.
+    enum MissionStatus: Equatable {
+        case running(MissionProgress)
+        case failed(MissionProgress)
+        case succeeded(stars: Int)
+    }
+
     private(set) var mode: HubMode
     private(set) var hub = HubState()
     private(set) var execution = ExecutionState()
+    private(set) var mission: MissionStatus?
     private(set) var log: [HubLogEntry] = []
     private(set) var simulatorLog: [String] = []
 
     @ObservationIgnored private var session: HubSession!
     @ObservationIgnored private var interpreter: Interpreter!
+    @ObservationIgnored private var missionDevice: MissionDevice!
+    @ObservationIgnored private var missionTask: Task<Void, Never>?
     @ObservationIgnored private var simulated: SimulatedTransport?
     @ObservationIgnored private var listeners: [Task<Void, Never>] = []
     @ObservationIgnored private let sounds = SoundPlayer()
@@ -42,6 +52,7 @@ final class AppModel {
 
     func setMode(_ newMode: HubMode) {
         guard newMode != mode else { return }
+        clearMission()
         let oldSession = session
         let oldInterpreter = interpreter
         mode = newMode
@@ -89,8 +100,60 @@ final class AppModel {
     }
 
     func stop() {
+        clearMission()
         let interpreter = interpreter
         Task { await interpreter?.stop() }
+    }
+
+    // MARK: - Aventures
+
+    /// Lance le programme d'un niveau et juge la mission pendant qu'il tourne.
+    func run(_ project: Project, for level: AdventureLevel) {
+        clearMission()
+        guard let interpreter, let device = missionDevice else { return }
+        let stars = level.stars(forBlockCount: AdventureLevel.blockCount(of: project))
+        mission = .running(MissionProgress())
+        missionTask = Task { [weak self, sounds] in
+            await interpreter.stop()
+            guard !Task.isCancelled else { return }
+            await device.begin(level)
+            guard !Task.isCancelled else { return }
+            await interpreter.start(project)
+            while !Task.isCancelled {
+                // L'état est lu avant la progression : un programme fini a déjà tout signalé.
+                let isRunning = await interpreter.state.isRunning
+                guard !Task.isCancelled else { break }
+                let progress = device.progress
+                if progress.isComplete {
+                    device.end()
+                    self?.mission = .succeeded(stars: stars)
+                    // Laisse voir la dernière action avant de tout arrêter.
+                    try? await Task.sleep(nanoseconds: 800_000_000)
+                    guard !Task.isCancelled else { return }
+                    await interpreter.stop()
+                    await sounds.play(.success)
+                    return
+                }
+                if progress.brokeRule || !isRunning {
+                    device.end()
+                    self?.mission = .failed(progress)
+                    await interpreter.stop()
+                    return
+                }
+                if self?.mission != .running(progress) { self?.mission = .running(progress) }
+                try? await Task.sleep(nanoseconds: 80_000_000)
+            }
+            // Arrêté pendant le démarrage : le programme ne doit pas continuer seul.
+            await interpreter.stop()
+        }
+    }
+
+    /// Abandonne la tentative : rien de ce qui suit ne compte.
+    private func clearMission() {
+        missionTask?.cancel()
+        missionTask = nil
+        missionDevice?.end()
+        mission = nil
     }
 
     // MARK: - Simulation
@@ -149,7 +212,9 @@ final class AppModel {
 
         // Les états d'exécution passent par un flux pour arriver dans l'ordre.
         let (executionStates, continuation) = AsyncStream<ExecutionState>.makeStream()
-        interpreter = Interpreter(device: HubDeviceAdapter(session: session, sounds: sounds)) { state in
+        let device = MissionDevice(base: HubDeviceAdapter(session: session, sounds: sounds))
+        missionDevice = device
+        interpreter = Interpreter(device: device) { state in
             continuation.yield(state)
         }
 

@@ -2,9 +2,19 @@ import AppCore
 import BlockEngine
 import SwiftUI
 
-/// Écran d'accueil : liste des projets.
+/// Écran d'accueil : projets libres et carte des aventures.
 struct HomeView: View {
+    private enum Tab: String, CaseIterable {
+        case projects = "Mes projets"
+        case adventures = "Aventures"
+
+        var symbol: String { self == .projects ? "square.stack.3d.up.fill" : "map.fill" }
+    }
+
     let store: ProjectStore
+    let adventures: AdventureStore
+
+    @AppStorage("ongletAccueil") private var tab: Tab = .projects
 
     @State private var projects: [Project] = []
     @State private var opened: Project?
@@ -19,14 +29,9 @@ struct HomeView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            ScrollView {
-                LazyVGrid(columns: columns, spacing: 20) {
-                    newProjectCard
-                    ForEach(projects) { project in
-                        card(for: project)
-                    }
-                }
-                .padding(24)
+            switch tab {
+            case .projects: projectGrid
+            case .adventures: AdventureMapView(store: adventures)
             }
         }
         .background(Theme.canvasBackground.ignoresSafeArea())
@@ -55,14 +60,34 @@ struct HomeView: View {
         }
     }
 
+    private var projectGrid: some View {
+        ScrollView {
+            LazyVGrid(columns: columns, spacing: 20) {
+                newProjectCard
+                ForEach(projects) { project in
+                    card(for: project)
+                }
+            }
+            .padding(24)
+        }
+    }
+
     private var header: some View {
-        HStack {
-            Image(systemName: "square.stack.3d.up.fill")
-                .font(.system(size: 30, weight: .bold))
-                .foregroundStyle(Theme.accent)
-            Text("Mes projets")
-                .font(.system(size: 32, weight: .heavy, design: .rounded))
-                .foregroundStyle(.white)
+        HStack(spacing: 12) {
+            ForEach(Tab.allCases, id: \.self) { item in
+                Button {
+                    tab = item
+                } label: {
+                    Label(item.rawValue, systemImage: item.symbol)
+                        .font(.system(size: 22, weight: .heavy, design: .rounded))
+                        .foregroundStyle(item == tab ? Color.black.opacity(0.85) : Color.white.opacity(0.8))
+                        .padding(.horizontal, 20)
+                        .frame(height: 52)
+                        .background(Capsule().fill(item == tab ? Theme.accent : Theme.panelBackground))
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(item == tab ? .isSelected : [])
+            }
             Spacer()
             HubStatusButton {
                 showsHub = true

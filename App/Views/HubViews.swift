@@ -199,6 +199,14 @@ struct SimulatorControls: View {
             }
             .buttonStyle(.bordered)
         }
+        .onAppear {
+            // Reprend l'état du faux hub : la feuille a pu être fermée entre-temps.
+            color = app.hub.color
+            hasObject = app.hub.distance != nil
+            distance = Double(app.hub.distance ?? 5)
+            tiltX = Double(app.hub.tiltX)
+            tiltY = Double(app.hub.tiltY)
+        }
         .onChange(of: hasObject) { _, _ in sendDistance() }
         .onChange(of: distance) { _, _ in sendDistance() }
         .onChange(of: tiltX) { _, _ in sendTilt() }

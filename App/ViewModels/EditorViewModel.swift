@@ -45,6 +45,9 @@ final class EditorViewModel {
     var pan = CGSize(width: 40, height: 90)
     var variablePrompt: VariablePrompt?
 
+    /// Blocs proposés dans la palette ; nil pour tous.
+    let allowedBlocks: Set<Opcode>?
+
     @ObservationIgnored nonisolated let geometry = EditorGeometry()
 
     @ObservationIgnored private let store: ProjectStore
@@ -53,7 +56,8 @@ final class EditorViewModel {
 
     static let scaleRange: ClosedRange<CGFloat> = 0.4...2
 
-    init(project: Project, store: ProjectStore) {
+    init(project: Project, store: ProjectStore, allowedBlocks: Set<Opcode>? = nil) {
+        self.allowedBlocks = allowedBlocks
         self.project = project
         self.store = store
     }
@@ -96,6 +100,11 @@ final class EditorViewModel {
         let jitter = CGFloat(copy.scripts.count % 6) * 24
         copy.scripts.append(Script(x: max(0, center.x - 120 + jitter), y: max(0, center.y - 80 + jitter), blocks: blocks))
         commit(copy)
+    }
+
+    /// Blocs de la palette pour une catégorie.
+    func paletteBlocks(in category: BlockCategory) -> [Opcode] {
+        BlockCatalog.opcodes(in: category).filter { allowedBlocks?.contains($0) ?? true }
     }
 
     private func makeBlock(_ opcode: Opcode) -> Block {

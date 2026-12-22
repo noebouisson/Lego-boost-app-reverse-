@@ -30,6 +30,11 @@ swift test
 
 Ou dans Xcode : ouvrir `Packages/BoostCore/Package.swift`, puis ⌘U.
 
+## Mode Aventures
+
+20 niveaux en 4 mondes. L'app juge ce que le programme fait faire au robot, pas les blocs utilisés.
+Les niveaux sont dans `Packages/BoostCore/Sources/AppCore/Adventure/AdventureCatalog.swift`.
+
 ## Organisation
 
 | Dossier | Contenu |

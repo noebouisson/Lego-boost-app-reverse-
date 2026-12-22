@@ -14,7 +14,7 @@ struct PaletteView: View {
         let geometry = editor.geometry
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                ForEach(BlockCategory.allCases, id: \.self) { item in
+                ForEach(BlockCategory.allCases.filter { !editor.paletteBlocks(in: $0).isEmpty }, id: \.self) { item in
                     Button {
                         category = item
                     } label: {
@@ -37,7 +37,7 @@ struct PaletteView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .center, spacing: 14) {
-                    ForEach(BlockCatalog.opcodes(in: category), id: \.self) { opcode in
+                    ForEach(editor.paletteBlocks(in: category), id: \.self) { opcode in
                         template(opcode)
                     }
                 }

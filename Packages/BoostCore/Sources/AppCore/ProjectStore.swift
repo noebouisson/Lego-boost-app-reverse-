@@ -29,6 +29,12 @@ public final class ProjectStore: @unchecked Sendable {
             .sorted { $0.modifiedAt > $1.modifiedAt }
     }
 
+    /// Projet enregistré sous cet identifiant, nil s'il est absent ou illisible.
+    public func load(_ id: UUID) -> Project? {
+        lock.lock(); defer { lock.unlock() }
+        return (try? Data(contentsOf: url(for: id))).flatMap { try? Self.makeDecoder().decode(Project.self, from: $0) }
+    }
+
     public func save(_ project: Project) throws {
         lock.lock(); defer { lock.unlock() }
         let data = try Self.makeEncoder().encode(project)

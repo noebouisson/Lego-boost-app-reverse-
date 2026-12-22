@@ -2,7 +2,7 @@ import AppCore
 import BlockEngine
 import SwiftUI
 
-/// Éditeur plein écran d'un projet.
+/// Éditeur plein écran d'un projet, ou d'un niveau du mode Aventures.
 struct EditorView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -11,9 +11,12 @@ struct EditorView: View {
     @State private var showsHub = false
     @State private var newVariableName = ""
     @State private var projectName: String
+    private let level: AdventureLevel?
 
-    init(project: Project, store: ProjectStore) {
-        _editor = State(initialValue: EditorViewModel(project: project, store: store))
+    init(project: Project, store: ProjectStore, level: AdventureLevel? = nil) {
+        self.level = level
+        _editor = State(initialValue: EditorViewModel(project: project, store: store,
+                                                      allowedBlocks: level.map { Set($0.blocks) }))
         _projectName = State(initialValue: project.name)
     }
 
@@ -21,7 +24,15 @@ struct EditorView: View {
         ZStack {
             VStack(spacing: 0) {
                 CanvasView()
-                    .overlay(alignment: .top) { topBar }
+                    .overlay(alignment: .top) {
+                        VStack(spacing: 10) {
+                            topBar
+                            if let level {
+                                MissionPanel(level: level,
+                                             blockCount: AdventureLevel.blockCount(of: editor.project))
+                            }
+                        }
+                    }
                     .overlay(alignment: .topLeading) { variablesPanel }
                     .overlay(alignment: .bottomTrailing) { TrashZone().padding(18) }
                     .overlay(alignment: .bottomLeading) { zoomControls.padding(18) }
@@ -54,6 +65,10 @@ struct EditorView: View {
         .onChange(of: projectName) { _, name in
             editor.rename(name)
         }
+        .onChange(of: app.mission) { _, mission in
+            // La victoire s'affiche sous la feuille du simulateur : on la referme.
+            if case .succeeded = mission { showsHub = false }
+        }
         .onDisappear {
             app.stop()
             editor.saveNow()
@@ -81,12 +96,21 @@ struct EditorView: View {
             }
             .buttonStyle(.plain)
 
-            TextField("Nom du projet", text: $projectName)
-                .font(.system(size: 18, weight: .bold, design: .rounded))
-                .textFieldStyle(.plain)
-                .padding(.horizontal, 14)
-                .frame(width: 260, height: 48)
-                .background(Capsule().fill(Theme.panelBackground))
+            if let level {
+                Text("\(level.id). \(level.title)")
+                    .font(.system(size: 18, weight: .bold, design: .rounded))
+                    .lineLimit(1)
+                    .padding(.horizontal, 18)
+                    .frame(height: 48)
+                    .background(Capsule().fill(Theme.panelBackground))
+            } else {
+                TextField("Nom du projet", text: $projectName)
+                    .font(.system(size: 18, weight: .bold, design: .rounded))
+                    .textFieldStyle(.plain)
+                    .padding(.horizontal, 14)
+                    .frame(width: 260, height: 48)
+                    .background(Capsule().fill(Theme.panelBackground))
+            }
 
             Spacer()
 
@@ -116,7 +140,11 @@ struct EditorView: View {
             if isRunning {
                 app.stop()
             } else if app.hub.isConnected {
-                app.run(editor.project)
+                if let level {
+                    app.run(editor.project, for: level)
+                } else {
+                    app.run(editor.project)
+                }
             } else {
                 showsHub = true
             }
@@ -153,7 +181,7 @@ struct EditorView: View {
             .frame(width: 200)
             .background(RoundedRectangle(cornerRadius: 12).fill(Theme.color(for: .data).opacity(0.9)))
             .padding(.leading, 16)
-            .padding(.top, 76)
+            .padding(.top, level == nil ? 76 : 180)
             .allowsHitTesting(false)
         }
     }
