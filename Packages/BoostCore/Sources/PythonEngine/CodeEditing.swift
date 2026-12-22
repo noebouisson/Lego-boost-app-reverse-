@@ -82,6 +82,11 @@ public enum CodeEditing {
         return Edit(range: selection, replacement: replacement, cursor: selection.location + replacement.utf16.count)
     }
 
+    /// Touche de tabulation : ajoute un décalage.
+    public static func tab(at selection: NSRange) -> Edit {
+        Edit(range: selection, replacement: String(repeating: " ", count: indentWidth), cursor: selection.location + indentWidth)
+    }
+
     /// Effacement en début de ligne : enlève un décalage entier. Nil si l'effacement normal convient.
     public static func backspace(in text: String, selection: NSRange) -> Edit? {
         guard selection.length == 0, selection.location > 0 else { return nil }

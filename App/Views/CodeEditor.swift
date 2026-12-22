@@ -56,8 +56,7 @@ struct CodeEditor: UIViewRepresentable {
             case "\n":
                 edit = CodeEditing.newline(in: textView.text, selection: range)
             case "\t":
-                let spaces = String(repeating: " ", count: CodeEditing.indentWidth)
-                edit = CodeEditing.Edit(range: range, replacement: spaces, cursor: range.location + spaces.count)
+                edit = CodeEditing.tab(at: range)
             case "" where range.length == 1 && textView.selectedRange.length == 0:
                 edit = CodeEditing.backspace(in: textView.text, selection: textView.selectedRange)
             default:
