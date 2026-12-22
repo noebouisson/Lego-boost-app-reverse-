@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -24,10 +25,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     private val app: AppModel by viewModels()
@@ -57,6 +60,13 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+            }
+            // Les vieux Android rouvrent les barres du système avec le clavier, sans les refermer ensuite.
+            val hasKeyboard = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+            LaunchedEffect(hasKeyboard) {
+                if (hasKeyboard) return@LaunchedEffect
+                delay(300)
+                hideSystemBars()
             }
             // L'écran reste allumé pendant qu'un programme pilote le robot.
             val isRunning = app.execution.isRunning || app.python.isRunning
