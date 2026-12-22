@@ -75,6 +75,17 @@ jobs:
         with:
           name: captures-${{ matrix.api }}
           path: captures
+      # Aussi dans une publication à part, pour les voir même quand un essai échoue.
+      - name: Publish the screenshots
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view android-essais > /dev/null 2>&1 || gh release create android-essais --prerelease --latest=false \
+            --title "Essais Android" --notes "Captures du dernier essai automatique." --target "$GITHUB_SHA" || true
+          cd captures && for file in *; do mv "$file" "api${{ matrix.api }}-$file"; done
+          gh release upload android-essais ./* --clobber
 
   publish:
     needs: try

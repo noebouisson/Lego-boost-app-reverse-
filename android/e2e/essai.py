@@ -55,6 +55,7 @@ def find(pattern, wait=20, last=False):
 
 
 def tap(pattern, **options):
+    print("touche", pattern, flush=True)
     _, left, top, right, bottom = find(pattern, **options)
     shell(f"input tap {(left + right) // 2} {(top + bottom) // 2}")
     time.sleep(0.8)
@@ -74,7 +75,20 @@ def shot(label):
     data = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout
     with open(f"captures/{name}-{label}.png", "wb") as file:
         file.write(data)
-    print("capture", label, flush=True)
+    print(time.strftime("%H:%M:%S"), "capture", label, flush=True)
+
+
+def template(label):
+    """Bloc de la palette, après l'avoir fait défiler si besoin."""
+    for _ in range(6):
+        blocks = [n for n in nodes() if n[0].startswith("Bloc ")]
+        for block in blocks:
+            if block[0] == "Bloc " + label and block[1] + 60 * dp < width:
+                return block[1] + int(20 * dp), middle(block)[1]
+        y = middle(blocks[0])[1]
+        shell(f"input swipe {int(width * 0.8)} {y} {int(width * 0.3)} {y} 400")
+        time.sleep(1)
+    check(False, f"le bloc « {label} » est dans la palette")
 
 
 def middle(node):
@@ -128,6 +142,7 @@ def python_project():
 
 
 size = re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1]
+width = max(int(s) for s in size)
 density = int(re.findall(r"\d+", shell("wm density"))[-1])
 is_phone = min(int(s) for s in size) * 160 // density < 560
 dp = density / 160 * (0.8 if is_phone else 1)
@@ -161,7 +176,7 @@ if mode == "complet":
     # Niveau 1 : sortir « rouler » de la palette et le coller au déclencheur.
     tap("^Niveau 1, ")
     tap("^Actions$")
-    drag(middle(find("^Bloc Rouler pendant$")), after(find("^au démarrage$"), 50))
+    drag(template("Rouler pendant"), after(find("^au démarrage$"), 50))
     shot("niveau")
     find("1 bloc · ")
     tap("^Lancer$")
@@ -177,9 +192,9 @@ if mode == "complet":
     tap("^Mes projets$")
     tap("^Nouveau projet$")
     tap("^Contrôle$")
-    drag(middle(find("^Bloc Répéter$")), after(find("^au démarrage$"), 50))
+    drag(template("Répéter"), after(find("^au démarrage$"), 50))
     tap("^Actions$")
-    drag(middle(find("^Bloc Couleur de la lumière$")), after(find("^fois$"), 60))
+    drag(template("Couleur de la lumière"), after(find("^fois$"), 60))
     tap("^3$")
     shot("pave")
     tap("^4$")
