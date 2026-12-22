@@ -51,6 +51,7 @@ def find(pattern, wait=20, last=False):
             return matches[-1 if last else 0]
         if time.time() > limit:
             shot("echec")
+            print("journal", shell("logcat -d -s AndroidRuntime:E ActivityTaskManager:I ActivityManager:I | tail -40"))
             raise SystemExit(f"« {pattern} » absent. À l'écran : {[n[0] for n in seen]}")
 
 

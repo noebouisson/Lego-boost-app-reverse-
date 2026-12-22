@@ -12,5 +12,5 @@ adb shell settings put system screen_off_timeout 1800000
 adb shell settings put system accelerometer_rotation 0
 adb shell wm size "$3"
 adb shell wm density "$4"
-sleep 3
+sleep 10
 python3 android/e2e/essai.py "$1" "$2"

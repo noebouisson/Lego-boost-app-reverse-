@@ -102,7 +102,7 @@ private fun HomeScreen(app: AppModel, open: (Screen) -> Unit) {
     Box {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = if (compact) 16.dp else 24.dp, vertical = if (compact) 10.dp else 16.dp),
-                Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Arrangement.spacedBy(if (compact) 8.dp else 12.dp), Alignment.CenterVertically) {
                 for (item in HomeTab.entries) {
                     Pill(item.title, item.icon, if (item == tab) Theme.accent else Theme.panel, if (item == tab) Color.Black else Color.White,
                         fontSize = if (compact) 16 else 19) {

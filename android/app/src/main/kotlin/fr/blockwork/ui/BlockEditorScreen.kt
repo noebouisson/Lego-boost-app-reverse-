@@ -67,7 +67,6 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -164,7 +163,7 @@ fun BlockEditorScreen(app: AppModel, project: Project, store: DocumentStore<Proj
 @Composable
 fun TopBar(app: AppModel, level: AdventureLevel?, name: String, onRename: (String) -> Unit, isRunning: Boolean, onClose: () -> Unit,
            onHub: () -> Unit, extra: @Composable () -> Unit = {}, onRun: () -> Unit) {
-    val focus = LocalFocusManager.current
+    val rest = LocalRest.current
     Row(Modifier.fillMaxWidth().padding(16.dp, if (LocalCompact.current) 8.dp else 12.dp, 16.dp, 0.dp), Arrangement.spacedBy(12.dp),
         Alignment.CenterVertically) {
         CircleButton(Icons.Rounded.GridView, "Retour", onClose)
@@ -177,7 +176,7 @@ fun TopBar(app: AppModel, level: AdventureLevel?, name: String, onRename: (Strin
             NameField(field, "Nom du projet", {
                 field = it
                 onRename(it.text)
-            }, Modifier.width(230.dp)) { focus.clearFocus() }
+            }, Modifier.width(230.dp)) { rest.requestFocus() }
         }
         Spacer(Modifier.weight(1f))
         extra()
@@ -185,7 +184,7 @@ fun TopBar(app: AppModel, level: AdventureLevel?, name: String, onRename: (Strin
         Pill(if (isRunning) "Arrêter" else "Lancer", if (isRunning) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
             if (isRunning) Theme.danger else Theme.run, fontSize = 18) {
             // Le clavier cacherait le résultat.
-            focus.clearFocus()
+            rest.requestFocus()
             if (isRunning) app.stop() else if (app.hub.isConnected) onRun() else onHub()
         }
     }

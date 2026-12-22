@@ -95,6 +95,12 @@ import kotlin.math.abs
 import kotlin.math.min
 
 /** Vrai sur un écran bas, comme un téléphone. */
+/**
+ * Endroit neutre qui prend le focus pour fermer le clavier.
+ * `clearFocus` ne suffit pas : avant Android 9, le système redonne aussitôt le focus au champ de texte.
+ */
+val LocalRest = staticCompositionLocalOf { FocusRequester() }
+
 val LocalCompact = staticCompositionLocalOf { false }
 
 /** Couleurs, dimensions et symboles de l'interface. */

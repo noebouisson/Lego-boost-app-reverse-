@@ -39,7 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -68,7 +67,7 @@ fun PythonScreen(app: AppModel, opened: PythonProject, store: DocumentStore<Pyth
     var code by remember { mutableStateOf(TextFieldValue(opened.code, TextRange(opened.code.length))) }
     var showsHub by remember { mutableStateOf(false) }
     var showsGuide by remember { mutableStateOf(false) }
-    val focus = LocalFocusManager.current
+    val rest = LocalRest.current
     val compact = LocalCompact.current
     // Clavier ouvert sur un téléphone : tout l'espace restant va au code.
     val isTyping = compact && WindowInsets.ime.getBottom(LocalDensity.current) > 0
@@ -100,7 +99,7 @@ fun PythonScreen(app: AppModel, opened: PythonProject, store: DocumentStore<Pyth
         // La victoire s'affiche sous les feuilles et le clavier : on les referme.
         showsHub = false
         showsGuide = false
-        focus.clearFocus()
+        rest.requestFocus()
     }
 
     Box(Modifier.fillMaxSize()) {

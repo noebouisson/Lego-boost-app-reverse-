@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -20,6 +21,8 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -40,12 +43,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(bars, bars)
         hideSystemBars()
         setContent {
             MaterialTheme(darkColorScheme(primary = Theme.accent, onPrimary = Color.Black, surface = Theme.panel,
                 background = Theme.canvas, onSurface = Color.White, surfaceContainer = Theme.panel)) {
-                Surface(Modifier.fillMaxSize(), color = Theme.canvas, contentColor = Color.White) {
+                Surface(Modifier.fillMaxSize().focusRequester(LocalRest.current).focusTarget(), color = Theme.canvas, contentColor = Color.White) {
                     // Les barres du système sont cachées ; les vieux Android en gardent pourtant la place.
                     BoxWithConstraints(Modifier.windowInsetsPadding(WindowInsets.displayCutout)) {
                         CompositionLocalProvider(LocalCompact provides (maxHeight < 600.dp), LocalContentColor provides Color.White) {

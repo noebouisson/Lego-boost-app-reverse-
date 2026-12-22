@@ -79,7 +79,7 @@ private fun Battery(percent: Int) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(if (isLow) Icons.Rounded.BatteryAlert else Icons.Rounded.BatteryFull, "batterie", Modifier.size(18.dp),
             tint = if (isLow) Color(0xFFFF6B60) else Color.White)
-        Text("$percent %", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text("$percent %", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
     }
 }
 
