@@ -41,7 +41,7 @@ struct CodeEditor: UIViewRepresentable {
 
         func textViewDidChangeSelection(_ textView: UITextView) {
             // Le texte et le curseur changent ensemble dans `textViewDidChange` pendant une saisie.
-            guard textView.text == parent.text, parent.selection != textView.selectedRange else { return }
+            guard (textView as? CodeTextView)?.isLoading != true, textView.text == parent.text, parent.selection != textView.selectedRange else { return }
             parent.selection = textView.selectedRange
         }
 
@@ -78,6 +78,8 @@ final class CodeTextView: UITextView {
     private let gutter = LineNumberView()
     private let activeMark = UIView()
     private let errorMark = UIView()
+    /// Vrai pendant que l'app remplace le texte : le curseur n'est alors pas celui de l'utilisateur.
+    private(set) var isLoading = false
     private var activeLine: Int?
     private var errorLine: Int?
 
@@ -136,11 +138,31 @@ final class CodeTextView: UITextView {
     }
 
     func setCode(_ code: String, selection: NSRange) {
+        isLoading = true
+        defer { isLoading = false }
         text = code
         let length = code.utf16.count
         selectedRange = NSRange(location: min(selection.location, length), length: 0)
         refresh()
     }
+
+    #if DEBUG
+    /// Captures d'écran automatiques : « -saisieDemo "…" » tape ce texte, touche par touche.
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window != nil, let demo = UserDefaults.standard.string(forKey: "saisieDemo") else { return }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            becomeFirstResponder()
+            for key in demo.replacingOccurrences(of: "\\n", with: "\n") {
+                if delegate?.textView?(self, shouldChangeTextIn: selectedRange, replacementText: String(key)) ?? true {
+                    insertText(String(key))
+                }
+                try? await Task.sleep(nanoseconds: 40_000_000)
+            }
+        }
+    }
+    #endif
 
     func apply(_ edit: CodeEditing.Edit) {
         textStorage.replaceCharacters(in: edit.range, with: edit.replacement)

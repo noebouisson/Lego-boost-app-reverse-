@@ -135,50 +135,53 @@ struct PythonEditorView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Color.red.opacity(0.75)))
             }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 4) {
-                    if app.python.output.isEmpty, app.python.error == nil {
-                        Text("print(…) écrit ici.")
-                            .font(.system(size: 15, design: .rounded))
-                            .foregroundStyle(.secondary)
+            ScrollViewReader { scroller in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 4) {
+                        if app.python.output.isEmpty, app.python.error == nil {
+                            Text("print(…) écrit ici.")
+                                .font(.system(size: 15, design: .rounded))
+                                .foregroundStyle(.secondary)
+                        }
+                        ForEach(Array(app.python.output.enumerated()), id: \.offset) { _, line in
+                            Text(line)
+                                .font(.system(size: 16, design: .monospaced))
+                                .foregroundStyle(.white)
+                                .textSelection(.enabled)
+                        }
                     }
-                    ForEach(Array(app.python.output.enumerated()), id: \.offset) { _, line in
-                        Text(line)
-                            .font(.system(size: 16, design: .monospaced))
-                            .foregroundStyle(.white)
-                            .textSelection(.enabled)
-                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Color.clear.frame(height: 1).id("fin")
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .onChange(of: app.python.output) { _, _ in scroller.scrollTo("fin", anchor: .bottom) }
+                }
             }
-            .defaultScrollAnchor(app.python.output.isEmpty ? .top : .bottom)
+            .padding(14)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .background(RoundedRectangle(cornerRadius: 16).fill(Theme.panelBackground))
         }
-        .padding(14)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Theme.panelBackground))
-    }
 
-    // MARK: - Raccourcis
+        // MARK: - Raccourcis
 
-    /// Boutons qui écrivent le code ; ils restent au-dessus du clavier.
-    private var snippets: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(CodeSnippet.all) { snippet in
-                    Button {
-                        editor.insert(snippet)
-                    } label: {
-                        Text(snippet.label)
-                            .font(.system(size: 17, weight: .semibold, design: .monospaced))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 14)
-                            .frame(height: 44)
-                            .background(RoundedRectangle(cornerRadius: 10)
-                                .fill(snippet.isStatement ? Theme.color(for: .actions).opacity(0.75)
-                                                          : Theme.color(for: .sensors).opacity(0.75)))
+        /// Boutons qui écrivent le code ; ils restent au-dessus du clavier.
+        private var snippets: some View {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(CodeSnippet.all) { snippet in
+                        Button {
+                            editor.insert(snippet)
+                        } label: {
+                            Text(snippet.label)
+                                .font(.system(size: 17, weight: .semibold, design: .monospaced))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 14)
+                                .frame(height: 44)
+                                .background(RoundedRectangle(cornerRadius: 10)
+                                    .fill(snippet.isStatement ? Theme.color(for: .actions).opacity(0.75)
+                                                              : Theme.color(for: .sensors).opacity(0.75)))
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
-                }
             }
             .padding(.horizontal, 16)
         }

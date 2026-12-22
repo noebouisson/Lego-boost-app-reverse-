@@ -104,6 +104,8 @@ jobs:
             -codeDemo 'robot.avance(2)\nrobot.lumiere("vert")'
           shoot erreur -ongletAccueil Aventures -langage Python -niveauOuvert 7 \
             -codeDemo 'print("Bonjour !")\nfor i in range(3):\n    robot.avance(0.2)\nrobot.avanse(1)'
+          shoot saisie -ongletAccueil Aventures -langage Python -niveauOuvert 7 \
+            -saisieDemo 'for i in range(3):\nrobot.avance(1)\nif i == 1:\nrobot.son("bip")\n'
           shoot projets -ongletAccueil 'Mes projets' -langage Python
 
       - name: Package the simulator app
