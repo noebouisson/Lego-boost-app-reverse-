@@ -77,10 +77,12 @@ struct HomeView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(item == tab ? .isSelected : [])
+                .layoutPriority(1)
             }
-            kindSwitch
-            Spacer(minLength: 0)
-            languageSwitch
+            // Les choix gardent leur texte entier ; le bouton du hub prend la place qui reste.
+            kindSwitch.layoutPriority(1)
+            Spacer(minLength: 0).layoutPriority(-1)
+            languageSwitch.layoutPriority(1)
             HubStatusButton {
                 showsHub = true
             }

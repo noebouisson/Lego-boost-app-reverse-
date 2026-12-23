@@ -62,13 +62,14 @@ import kotlin.math.roundToInt
 
 /** Pastille d'état : connexion et batterie du hub. */
 @Composable
-fun HubStatusButton(app: AppModel, onClick: () -> Unit) {
+fun HubStatusButton(app: AppModel, showsDetails: Boolean = true, onClick: () -> Unit) {
     Row(Modifier.height(48.dp).widthIn(max = 300.dp).clip(CircleShape).background(Theme.panel).clickable(role = Role.Button, onClick = onClick)
         .padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         if (app.isConnecting) CircularProgressIndicator(Modifier.size(14.dp), Color.White, 2.dp)
         else Box(Modifier.size(12.dp).background(if (app.hub.isConnected) Theme.run else Color.Gray, CircleShape))
         Text(if (app.hub.isConnected) app.connectionText else if (app.isConnecting) tr("Recherche…", "Searching…") else tr("Connecter", "Connect"),
             fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (!showsDetails) return@Row
         if (app.mode == HubMode.SIMULATED) Icon(Icons.Rounded.Computer, "simulation", Modifier.size(18.dp))
         app.hub.batteryPercent?.let { Battery(it) }
     }

@@ -181,7 +181,7 @@ fun TopBar(app: AppModel, level: AdventureLevel?, name: String, onRename: (Strin
         }
         Spacer(Modifier.weight(1f))
         extra()
-        HubStatusButton(app, onHub)
+        HubStatusButton(app, onClick = onHub)
         Pill(if (isRunning) tr("Arrêter", "Stop") else tr("Lancer", "Run"), if (isRunning) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
             if (isRunning) Theme.danger else Theme.run, fontSize = 18) {
             // Le clavier cacherait le résultat.

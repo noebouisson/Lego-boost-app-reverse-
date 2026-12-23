@@ -140,7 +140,7 @@ private fun HomeScreen(app: AppModel, changeLanguage: (AppLanguage) -> Unit, ope
                 // Le langage vaut pour les projets et pour les aventures.
                 Row(Modifier.clip(CircleShape).background(Theme.panel).padding(4.dp), Arrangement.spacedBy(4.dp)) {
                     for (item in Language.entries) {
-                        Pill(item.title, item.icon, if (item == language) Theme.star else Color.Transparent,
+                        Pill(item.title, item.icon.takeIf { !compact }, if (item == language) Theme.star else Color.Transparent,
                             if (item == language) Color.Black else Color.White, 40.dp) {
                             language = item
                             settings.edit().putInt("langage", item.ordinal).apply()
@@ -156,11 +156,12 @@ private fun HomeScreen(app: AppModel, changeLanguage: (AppLanguage) -> Unit, ope
                             Modifier.clip(CircleShape).background(Color.White.copy(alpha = if (isChosen) 0.2f else 0f))
                                 .clickable(role = Role.Button) { changeLanguage(item) }
                                 .semantics { contentDescription = item.title; selected = isChosen }
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                .padding(horizontal = if (compact) 9.dp else 12.dp, vertical = 10.dp),
                             color = Color.White.copy(alpha = if (isChosen) 1f else 0.6f), fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
                 }
-                HubStatusButton(app) { showsHub = true }
+                // Sur un téléphone, la place manque : la batterie se lit dans l'éditeur.
+                HubStatusButton(app, showsDetails = !compact) { showsHub = true }
             }
             key(tab, language) {
                 if (tab == HomeTab.ADVENTURES) AdventureMap(app.adventures.getValue(language.track)) { open(Screen.Play(language.track, it)) }
