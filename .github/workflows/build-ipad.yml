@@ -119,3 +119,31 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload latest-build ./*.png Blockwork-simulateur.zip --clobber
+
+  # L'app est essayée au doigt sur un iPad simulé.
+  try:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build for the simulator
+        run: |
+          brew install xcodegen > /dev/null
+          xcodegen --spec UITests/project.yml
+          device=$(xcrun simctl list devices available | grep -E "iPad (Air|Pro)" | head -1 | grep -oE "[0-9A-F-]{36}")
+          echo "device=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcodebuild -project Blockwork.xcodeproj -scheme Blockwork -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || { grep "error:" build.log; exit 1; }
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" build/Build/Products/Debug-iphonesimulator/Blockwork.app
+
+      - name: Use the app
+        run: |
+          status=0
+          xcodebuild test -project UITests/UITests.xcodeproj -scheme UITests -destination "id=$device" > test.log 2>&1 || status=$?
+          grep -E "error:|Test Case|\*\* TEST" test.log | sort -u
+          xcrun simctl io "$device" screenshot essai.png || true
+          exit $status

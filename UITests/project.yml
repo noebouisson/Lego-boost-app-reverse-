@@ -1,0 +1,22 @@
+# Projet généré par XcodeGen pendant la compilation automatique : il pilote l'app déjà installée.
+name: UITests
+options:
+  bundleIdPrefix: com.example.blockwork
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  UITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [DragAndDropTests.swift]
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+      TARGETED_DEVICE_FAMILY: "2"
+      SWIFT_VERSION: "5.0"
+schemes:
+  UITests:
+    build:
+      targets:
+        UITests: [test]
+    test:
+      targets: [UITests]
