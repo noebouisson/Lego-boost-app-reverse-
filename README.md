@@ -43,6 +43,9 @@ swift test
 
 Ou dans Xcode : ouvrir `Packages/BoostCore/Package.swift`, puis ⌘U.
 
+Le glisser-déposer est essayé sur un iPad simulé par `.github/workflows/build-ipad.yml` ; l'essai est dans
+`UITests/DragAndDropTests.swift`.
+
 Version Android (Java 17 suffit, sans les outils Android) :
 
 ```sh

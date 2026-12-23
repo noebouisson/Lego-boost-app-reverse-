@@ -37,12 +37,20 @@ struct SequenceView: View {
     let blocks: [Block]
     var isTemplate = false
 
+    private var isBranch: Bool {
+        if case .branch = ref { return true }
+        return false
+    }
+
     var body: some View {
         HStack(alignment: .center, spacing: 3) {
             ForEach(blocks) { block in
                 BlockView(block: block, isTemplate: isTemplate)
             }
         }
+        .padding(isBranch ? 5 : 0)
+        .frame(minWidth: isBranch ? 64 : nil, minHeight: isBranch ? Theme.blockHeight + 10 : nil, alignment: .leading)
+        // Mesuré après l'agrandissement : toute la case d'une branche accepte un dépôt, même vide.
         .reportFrame(enabled: !isTemplate) { layout, frame in
             layout.sequences[ref] = frame
         }
@@ -102,8 +110,6 @@ struct BlockView: View {
                 SequenceView(ref: .branch(parent: block.id, index: index),
                              blocks: block.branches.indices.contains(index) ? block.branches[index] : [],
                              isTemplate: isTemplate)
-                    .padding(5)
-                    .frame(minWidth: 64, minHeight: Theme.blockHeight + 10, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.28)))
             }
         }
