@@ -1,6 +1,7 @@
 #if canImport(CoreBluetooth)
 import CoreBluetooth
 import Foundation
+import Localization
 
 /// Transport Bluetooth Low Energy : scan, connexion, reconnexion automatique.
 ///
@@ -81,11 +82,11 @@ public final class BLETransport: NSObject, HubTransport, @unchecked Sendable {
                 central.scanForPeripherals(withServices: [serviceUUID], options: nil)
             }
         case .poweredOff:
-            emit(.unavailable(reason: "Le Bluetooth est désactivé."))
+            emit(.unavailable(reason: tr("Le Bluetooth est désactivé.", "Bluetooth is turned off.")))
         case .unauthorized:
-            emit(.unavailable(reason: "L'accès au Bluetooth n'est pas autorisé pour cette app."))
+            emit(.unavailable(reason: tr("L'accès au Bluetooth n'est pas autorisé pour cette app.", "This app is not allowed to use Bluetooth.")))
         case .unsupported:
-            emit(.unavailable(reason: "Cet appareil ne prend pas en charge le Bluetooth Low Energy."))
+            emit(.unavailable(reason: tr("Cet appareil ne prend pas en charge le Bluetooth Low Energy.", "This device does not support Bluetooth Low Energy.")))
         case .resetting, .unknown:
             break
         @unknown default:

@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -53,8 +53,10 @@ import fr.blockwork.app.DocumentStore
 import fr.blockwork.app.PythonProject
 import fr.blockwork.blocks.BlockCategory
 import fr.blockwork.blocks.now
+import fr.blockwork.i18n.tr
 import fr.blockwork.python.CodeEditing
 import fr.blockwork.python.CodeSnippet
+import fr.blockwork.python.PythonChoice
 import fr.blockwork.python.PythonLibrary
 import fr.blockwork.python.PythonRunner
 
@@ -106,7 +108,7 @@ fun PythonScreen(app: AppModel, opened: PythonProject, store: DocumentStore<Pyth
         Column(Modifier.imePadding(), Arrangement.spacedBy(8.dp)) {
             if (!isTyping) {
                 TopBar(app, level, project.name, { change(project.copy(name = it)) }, app.python.isRunning, close, { showsHub = true },
-                    extra = { CircleButton(Icons.Rounded.QuestionMark, "Aide Python") { showsGuide = true } }) {
+                    extra = { CircleButton(Icons.Rounded.QuestionMark, tr("Aide Python", "Python help")) { showsGuide = true } }) {
                     if (level != null) app.run(project.code, level) else app.run(project.code)
                 }
                 if (level != null) MissionPanel(app, level, AdventureTrack.PYTHON, PythonRunner.lineCount(project.code))
@@ -132,13 +134,13 @@ private fun Console(app: AppModel, modifier: Modifier) {
     val scroll = rememberScrollState()
     LaunchedEffect(state.output) { scroll.scrollTo(Int.MAX_VALUE) }
     Column(modifier.fillMaxHeight().clip(CORNER).background(Theme.panel).padding(14.dp), Arrangement.spacedBy(8.dp)) {
-        Text("Résultat", color = Color.White.copy(alpha = 0.8f), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text(tr("Résultat", "Output"), color = Color.White.copy(alpha = 0.8f), fontSize = 16.sp, fontWeight = FontWeight.Bold)
         state.error?.let {
             Text(it.message, Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Theme.danger).padding(12.dp),
                 fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         }
         SelectionContainer(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll)) {
-            if (state.output.isEmpty() && state.error == null) Text("print(…) écrit ici.", color = Theme.faint, fontSize = 15.sp)
+            if (state.output.isEmpty() && state.error == null) Text(tr("print(…) écrit ici.", "print(…) writes here."), color = Theme.faint, fontSize = 15.sp)
             else Text(state.output.joinToString("\n"), fontSize = 16.sp, fontFamily = FontFamily.Monospace)
         }
     }
@@ -159,42 +161,42 @@ private fun Snippets(compact: Boolean, insert: (CodeSnippet) -> Unit) {
     }
 }
 
-private fun names(options: List<Pair<String, *>>) = options.joinToString(", ") { it.first }
+private fun names(options: List<PythonChoice<*>>) = options.joinToString(", ") { it.name }
 
-private val GUIDE = listOf(
-    "Bouger" to listOf(
-        "robot.avance(2)" to "avance 2 secondes",
-        "robot.avance(2, 80)" to "avance 2 secondes, vitesse 80",
-        "robot.recule(1)" to "recule 1 seconde",
-        "robot.tourne(1)" to "tourne. Vitesse négative : l'autre sens",
-        "robot.demarre()" to "roule sans s'arrêter",
-        "robot.stop()" to "arrête le robot",
-        "robot.roule(50, 20, 1)" to "vitesse du moteur A, du moteur B, durée",
-        "robot.moteur(\"externe\", 50, 1)" to "un seul moteur : \"A\", \"B\" ou \"externe\""),
-    "Lumière et sons" to listOf(
-        "robot.lumiere(\"vert\")" to names(PythonLibrary.lights),
-        "robot.son(\"bip\")" to names(PythonLibrary.sounds),
-        "attendre(1)" to "fait une pause d'une seconde",
-        "print(\"bonjour\")" to "écrit dans le panneau Résultat"),
-    "Capteurs" to listOf(
-        "robot.distance()" to "de 0 (tout près) à 10 (loin ou rien)",
-        "robot.couleur()" to names(PythonLibrary.colors) + ", ou None",
-        "robot.bouton()" to "vrai si le bouton du hub est pressé",
-        "robot.secoue()" to "vrai si on vient de secouer le robot",
-        "robot.penche(\"gauche\")" to "gauche, droite, avant ou arrière"),
+private fun guide() = listOf(
+    tr("Bouger", "Moving") to listOf(
+        tr("robot.avance(2)", "robot.forward(2)") to tr("avance 2 secondes", "goes forward for 2 seconds"),
+        tr("robot.avance(2, 80)", "robot.forward(2, 80)") to tr("avance 2 secondes, vitesse 80", "goes forward for 2 seconds, speed 80"),
+        tr("robot.recule(1)", "robot.backward(1)") to tr("recule 1 seconde", "goes backward for 1 second"),
+        tr("robot.tourne(1)", "robot.turn(1)") to tr("tourne. Vitesse négative : l'autre sens", "turns. Negative speed: the other way"),
+        tr("robot.demarre()", "robot.start()") to tr("roule sans s'arrêter", "drives without stopping"),
+        "robot.stop()" to tr("arrête le robot", "stops the robot"),
+        tr("robot.roule(50, 20, 1)", "robot.drive(50, 20, 1)") to tr("vitesse du moteur A, du moteur B, durée", "speed of motor A, of motor B, duration"),
+        tr("robot.moteur(\"externe\", 50, 1)", "robot.motor(\"external\", 50, 1)") to tr("un seul moteur : \"A\", \"B\" ou \"externe\"", "a single motor: \"A\", \"B\" or \"external\"")),
+    tr("Lumière et sons", "Light and sounds") to listOf(
+        tr("robot.lumiere(\"vert\")", "robot.light(\"green\")") to names(PythonLibrary.lights),
+        tr("robot.son(\"bip\")", "robot.sound(\"beep\")") to names(PythonLibrary.sounds),
+        tr("attendre(1)", "wait(1)") to tr("fait une pause d'une seconde", "pauses for one second"),
+        tr("print(\"bonjour\")", "print(\"hello\")") to tr("écrit dans le panneau Résultat", "writes in the Output panel")),
+    tr("Capteurs", "Sensors") to listOf(
+        "robot.distance()" to tr("de 0 (tout près) à 10 (loin ou rien)", "from 0 (very close) to 10 (far or nothing)"),
+        tr("robot.couleur()", "robot.color()") to names(PythonLibrary.colors) + tr(", ou None", ", or None"),
+        tr("robot.bouton()", "robot.button()") to tr("vrai si le bouton du hub est pressé", "true if the hub button is pressed"),
+        tr("robot.secoue()", "robot.shaken()") to tr("vrai si on vient de secouer le robot", "true if the robot was just shaken"),
+        tr("robot.penche(\"gauche\")", "robot.tilted(\"left\")") to tr("gauche, droite, avant ou arrière", "left, right, forward or backward")),
     "Python" to listOf(
-        "for i in range(3):" to "répète 3 fois les lignes décalées",
-        "while robot.distance() > 5:" to "répète tant que c'est vrai",
-        "if x == 3:   elif …:   else:" to "choisit quoi faire",
-        "def danse():" to "crée ta propre commande",
-        "couleurs = [\"rouge\", \"bleu\"]" to "une liste",
-        "hasard(1, 6)" to "un nombre au hasard"))
+        "for i in range(3):" to tr("répète 3 fois les lignes décalées", "repeats the indented lines 3 times"),
+        "while robot.distance() > 5:" to tr("répète tant que c'est vrai", "repeats while it is true"),
+        "if x == 3:   elif …:   else:" to tr("choisit quoi faire", "chooses what to do"),
+        tr("def danse():", "def dance():") to tr("crée ta propre commande", "makes your own command"),
+        tr("couleurs = [\"rouge\", \"bleu\"]", "colors = [\"red\", \"blue\"]") to tr("une liste", "a list"),
+        tr("hasard(1, 6)", "random(1, 6)") to tr("un nombre au hasard", "a random number")))
 
 /** Aide-mémoire des commandes. */
 @Composable
 private fun PythonGuide(onDismiss: () -> Unit) {
-    Sheet("Aide Python", onDismiss) {
-        for ((title, lines) in GUIDE) {
+    Sheet(tr("Aide Python", "Python help"), onDismiss) {
+        for ((title, lines) in guide()) {
             SheetTitle(title)
             for ((code, text) in lines) Column {
                 Text(code, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)

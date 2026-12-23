@@ -1,5 +1,8 @@
 package fr.blockwork.hub
 
+import fr.blockwork.i18n.tr
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -12,8 +15,6 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 /** Valeurs de capteur injectées à la main depuis l'interface ou les tests. */
 sealed interface Injection {
@@ -98,8 +99,8 @@ class SimulatedTransport(
         emit(TransportState.Connecting)
         delay(milliseconds(0.2))
         connected = true
-        emit(TransportState.Connected("Hub simulé"))
-        log("Connexion au faux hub")
+        emit(TransportState.Connected(tr("Hub simulé", "Simulated hub")))
+        log(tr("Connexion au faux hub", "Connected to the pretend hub"))
         attach(PORT_A, IoType.INTERNAL_MOTOR)
         attach(PORT_B, IoType.INTERNAL_MOTOR)
         emit(MessageType.HUB_ATTACHED_IO, PORT_AB, 2, IoType.INTERNAL_MOTOR, 0, PORT_A, PORT_B)
@@ -115,7 +116,7 @@ class SimulatedTransport(
         formats.clear()
         lastReported.clear()
         subscribed.clear()
-        if (connected) log("Déconnexion du faux hub")
+        if (connected) log(tr("Déconnexion du faux hub", "Disconnected from the pretend hub"))
         connected = false
         emit(TransportState.Idle)
     }
@@ -190,7 +191,7 @@ class SimulatedTransport(
         val invalid = { sendError(MessageType.PORT_OUTPUT_COMMAND, 0x06) }
         if (port == PORT_LED) {
             if (subCommand != OutputSubCommand.WRITE_DIRECT_MODE_DATA || data.size < 2) return invalid()
-            log("LED : couleur n° ${data[1]}")
+            log(tr("LED : couleur n° ${data[1]}", "LED: color no. ${data[1]}"))
             return feedback(port, Feedback.COMPLETED or Feedback.IDLE)
         }
         val members = members(port)
@@ -201,7 +202,7 @@ class SimulatedTransport(
         when {
             subCommand == OutputSubCommand.WRITE_DIRECT_MODE_DATA && size >= 5 && data[0] == DefaultMode.MOTOR_POSITION -> {
                 val value = data.i32(1)
-                log("$name : position remise à $value°")
+                log(tr("$name : position remise à $value°", "$name: position reset to $value°"))
                 move(port, 0, 0, null)
                 for (member in members) {
                     positions[member] = value.toDouble()
@@ -211,35 +212,35 @@ class SimulatedTransport(
             subCommand == OutputSubCommand.WRITE_DIRECT_MODE_DATA && size >= 2 && data[0] == 0 -> {
                 val power = data.s8(1)
                 if (power == MotorPower.BRAKE || power == MotorPower.FLOAT) {
-                    log("$name : arrêt (${if (power == MotorPower.BRAKE) "frein" else "roue libre"})")
+                    log(tr("$name : arrêt (${if (power == MotorPower.BRAKE) tr("frein", "brake") else tr("roue libre", "coast")})", "$name: stop (${if (power == MotorPower.BRAKE) tr("frein", "brake") else tr("roue libre", "coast")})"))
                     move(port, 0, 0, null)
                 } else {
-                    log("$name : puissance $power %")
+                    log(tr("$name : puissance $power %", "$name: power $power%"))
                     move(port, power, power, null)
                 }
             }
             subCommand == OutputSubCommand.START_SPEED && size >= 3 && !dual -> {
-                log("$name : vitesse ${data.s8(0)} %")
+                log(tr("$name : vitesse ${data.s8(0)} %", "$name: speed ${data.s8(0)}%"))
                 move(port, data.s8(0), data.s8(0), null)
             }
             subCommand == OutputSubCommand.START_SPEED_DUAL && size >= 4 && dual -> {
-                log("$name : vitesses ${data.s8(0)} % et ${data.s8(1)} %")
+                log(tr("$name : vitesses ${data.s8(0)} % et ${data.s8(1)} %", "$name: speeds ${data.s8(0)}% and ${data.s8(1)}%"))
                 move(port, data.s8(0), data.s8(1), null)
             }
             subCommand == OutputSubCommand.START_SPEED_FOR_TIME && size >= 6 && !dual -> {
-                log("$name : vitesse ${data.s8(2)} % pendant ${data.u16(0)} ms")
+                log(tr("$name : vitesse ${data.s8(2)} % pendant ${data.u16(0)} ms", "$name: speed ${data.s8(2)}% for ${data.u16(0)} ms"))
                 move(port, data.s8(2), data.s8(2), data.u16(0) / 1000.0)
             }
             subCommand == OutputSubCommand.START_SPEED_FOR_TIME_DUAL && size >= 7 && dual -> {
-                log("$name : vitesses ${data.s8(2)} % et ${data.s8(3)} % pendant ${data.u16(0)} ms")
+                log(tr("$name : vitesses ${data.s8(2)} % et ${data.s8(3)} % pendant ${data.u16(0)} ms", "$name: speeds ${data.s8(2)}% and ${data.s8(3)}% for ${data.u16(0)} ms"))
                 move(port, data.s8(2), data.s8(3), data.u16(0) / 1000.0)
             }
             subCommand == OutputSubCommand.START_SPEED_FOR_DEGREES && size >= 8 && !dual -> {
-                log("$name : vitesse ${data.s8(4)} % sur ${data.i32(0)}°")
+                log(tr("$name : vitesse ${data.s8(4)} % sur ${data.i32(0)}°", "$name: speed ${data.s8(4)}% over ${data.i32(0)}°"))
                 move(port, data.s8(4), data.s8(4), duration(data.i32(0), data.s8(4), data.s8(4)))
             }
             subCommand == OutputSubCommand.START_SPEED_FOR_DEGREES_DUAL && size >= 9 && dual -> {
-                log("$name : vitesses ${data.s8(4)} % et ${data.s8(5)} % sur ${data.i32(0)}°")
+                log(tr("$name : vitesses ${data.s8(4)} % et ${data.s8(5)} % sur ${data.i32(0)}°", "$name: speeds ${data.s8(4)}% and ${data.s8(5)}% over ${data.i32(0)}°"))
                 move(port, data.s8(4), data.s8(5), duration(data.i32(0), data.s8(4), data.s8(5)))
             }
             else -> invalid()
@@ -334,10 +335,10 @@ class SimulatedTransport(
     }
 
     private fun portName(port: Int) = when (port) {
-        PORT_A -> "Moteur A"
-        PORT_B -> "Moteur B"
-        PORT_AB -> "Moteurs A+B"
-        else -> "Moteur externe"
+        PORT_A -> tr("Moteur A", "Motor A")
+        PORT_B -> tr("Moteur B", "Motor B")
+        PORT_AB -> tr("Moteurs A+B", "Motors A+B")
+        else -> tr("Moteur externe", "External motor")
     }
 
     /** Noms de mode renvoyés par le faux hub (NON DOCUMENTÉ : noms communautaires). */

@@ -1,5 +1,6 @@
 package fr.blockwork.hub
 
+import fr.blockwork.i18n.tr
 import kotlinx.coroutines.flow.Flow
 
 /** État du lien avec le hub. */
@@ -33,9 +34,18 @@ interface HubTransport {
 }
 
 /** Rôle d'un port. Les numéros sont lus dans les messages Hub Attached I/O, jamais codés en dur. */
-enum class LogicalPort(val label: String) {
-    MOTOR_A("moteur A"), MOTOR_B("moteur B"), MOTOR_AB("moteurs A+B"), MOTOR_EXTERNAL("moteur externe"),
-    LED("lumière"), VISION("capteur couleur/distance"), TILT("inclinaison")
+enum class LogicalPort {
+    MOTOR_A, MOTOR_B, MOTOR_AB, MOTOR_EXTERNAL, LED, VISION, TILT;
+
+    val label get() = when (this) {
+        MOTOR_A -> tr("moteur A", "motor A")
+        MOTOR_B -> tr("moteur B", "motor B")
+        MOTOR_AB -> tr("moteurs A+B", "motors A+B")
+        MOTOR_EXTERNAL -> tr("moteur externe", "external motor")
+        LED -> tr("lumière", "light")
+        VISION -> tr("capteur couleur/distance", "color/distance sensor")
+        TILT -> tr("inclinaison", "tilt")
+    }
 }
 
 /** Appareil annoncé par le hub. `members` : ports réels d'un port virtuel. */
@@ -100,8 +110,8 @@ enum class CommandOutcome {
 }
 
 sealed class HubException(message: String) : Exception(message) {
-    class NotConnected : HubException("Le hub n'est pas connecté.")
-    class DeviceMissing(val port: LogicalPort) : HubException("Aucun appareil pour « ${port.label} » sur le hub.")
+    class NotConnected : HubException(tr("Le hub n'est pas connecté.", "The hub is not connected."))
+    class DeviceMissing(val port: LogicalPort) : HubException(tr("Aucun appareil pour « ${port.label} » sur le hub.", "No device for “${port.label}” on the hub."))
 }
 
 /** Ligne du journal de la couche Bluetooth. */

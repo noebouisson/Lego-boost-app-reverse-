@@ -30,18 +30,18 @@ struct ProjectGrid<Document: StoredDocument, Editor: View>: View {
         .fullScreenCover(item: $opened, onDismiss: reload) { project in
             editor(project)
         }
-        .alert("Renommer le projet", isPresented: isSet($renaming)) {
-            TextField("Nom", text: $nameDraft)
-            Button("Renommer") { commitRename() }
-            Button("Annuler", role: .cancel) { renaming = nil }
+        .alert(tr("Renommer le projet", "Rename the project"), isPresented: isSet($renaming)) {
+            TextField(tr("Nom", "Name"), text: $nameDraft)
+            Button(tr("Renommer", "Rename")) { commitRename() }
+            Button(tr("Annuler", "Cancel"), role: .cancel) { renaming = nil }
         }
-        .alert("Supprimer ce projet ?", isPresented: isSet($deleting)) {
-            Button("Supprimer", role: .destructive) { commitDelete() }
-            Button("Annuler", role: .cancel) { deleting = nil }
+        .alert(tr("Supprimer ce projet ?", "Delete this project?"), isPresented: isSet($deleting)) {
+            Button(tr("Supprimer", "Delete"), role: .destructive) { commitDelete() }
+            Button(tr("Annuler", "Cancel"), role: .cancel) { deleting = nil }
         } message: {
-            Text("« \(deleting?.name ?? "") » sera supprimé définitivement.")
+            Text(tr("« \(deleting?.name ?? "") » sera supprimé définitivement.", "“\(deleting?.name ?? "")” will be deleted forever."))
         }
-        .alert("Erreur", isPresented: isSet($errorMessage)) {
+        .alert(tr("Erreur", "Error"), isPresented: isSet($errorMessage)) {
             Button("OK", role: .cancel) { errorMessage = nil }
         } message: {
             Text(errorMessage ?? "")
@@ -50,11 +50,11 @@ struct ProjectGrid<Document: StoredDocument, Editor: View>: View {
 
     private var newProjectCard: some View {
         Button {
-            perform { opened = try create("Projet \(projects.count + 1)") }
+            perform { opened = try create(tr("Projet \(projects.count + 1)", "Project \(projects.count + 1)")) }
         } label: {
             VStack(spacing: 12) {
                 Image(systemName: "plus.circle.fill").font(.system(size: 44))
-                Text("Nouveau projet").font(.system(size: 18, weight: .bold, design: .rounded))
+                Text(tr("Nouveau projet", "New project")).font(.system(size: 18, weight: .bold, design: .rounded))
             }
             .foregroundStyle(Theme.accent)
             .frame(maxWidth: .infinity, minHeight: 170)
@@ -83,7 +83,7 @@ struct ProjectGrid<Document: StoredDocument, Editor: View>: View {
                 Text(summary(project))
                     .font(.system(size: 13, design: .rounded))
                     .foregroundStyle(.secondary)
-                Text(project.modifiedAt.formatted(date: .abbreviated, time: .shortened))
+                Text(project.modifiedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: AppLanguage.current.locale)))
                     .font(.system(size: 12, design: .rounded))
                     .foregroundStyle(.secondary)
             }
@@ -97,17 +97,17 @@ struct ProjectGrid<Document: StoredDocument, Editor: View>: View {
                 nameDraft = project.name
                 renaming = project
             } label: {
-                Label("Renommer", systemImage: "pencil")
+                Label(tr("Renommer", "Rename"), systemImage: "pencil")
             }
             Button {
                 perform { _ = try store.duplicate(project) }
             } label: {
-                Label("Dupliquer", systemImage: "plus.square.on.square")
+                Label(tr("Dupliquer", "Duplicate"), systemImage: "plus.square.on.square")
             }
             Button(role: .destructive) {
                 deleting = project
             } label: {
-                Label("Supprimer", systemImage: "trash")
+                Label(tr("Supprimer", "Delete"), systemImage: "trash")
             }
         }
     }

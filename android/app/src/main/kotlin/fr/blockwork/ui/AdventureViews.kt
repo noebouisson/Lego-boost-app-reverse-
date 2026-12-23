@@ -73,6 +73,8 @@ import fr.blockwork.app.AdventureLevel
 import fr.blockwork.app.AdventureProgress
 import fr.blockwork.app.AdventureStore
 import fr.blockwork.app.AdventureTrack
+import fr.blockwork.i18n.plural
+import fr.blockwork.i18n.tr
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.delay
@@ -90,7 +92,7 @@ fun AdventureMap(store: AdventureStore, open: (AdventureLevel) -> Unit) {
     val current = track.currentLevel(progress)
     Column {
         Row(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 6.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Star, "étoiles", tint = Theme.star)
+            Icon(Icons.Rounded.Star, tr("étoiles", "stars"), tint = Theme.star)
             Text("${progress.totalStars} / ${track.levels.size * 3}", fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -130,7 +132,7 @@ fun AdventureMap(store: AdventureStore, open: (AdventureLevel) -> Unit) {
                     Row(Modifier.padding(16.dp, 10.dp).clip(CircleShape).background(Theme.worldColor(world.id)).padding(16.dp, 8.dp),
                         Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                         Icon(Theme.worldSymbol(world.id), null)
-                        Text("Monde ${world.id} · ${world.title}", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("Monde ${world.id} · ${world.title}", "World ${world.id} · ${world.title}"), fontSize = 19.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -145,7 +147,7 @@ private fun LevelBubble(level: AdventureLevel, color: Color, progress: Adventure
         Box(Modifier.size(BUBBLE).clip(CircleShape).background(if (isUnlocked) color else Color(0xFF474747))
             .border(if (isCurrent) 7.dp else 4.dp, if (isCurrent) Theme.star else Color.White.copy(alpha = if (isUnlocked) 0.85f else 0.2f), CircleShape)
             .clickable(isUnlocked, onClick = open)
-            .clearAndSetSemantics { contentDescription = "Niveau ${level.id}, ${level.title}${if (isUnlocked) "" else ", verrouillé"}" },
+            .clearAndSetSemantics { contentDescription = tr("Niveau ${level.id}, ${level.title}${if (isUnlocked) "" else tr(", verrouillé", ", locked")}", "Level ${level.id}, ${level.title}${if (isUnlocked) "" else tr(", verrouillé", ", locked")}") },
             Alignment.Center) {
             if (isUnlocked) Text("${level.id}", fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
             else Icon(Icons.Rounded.Lock, null, Modifier.size(30.dp), tint = Color.White.copy(alpha = 0.6f))
@@ -201,22 +203,23 @@ fun MissionPanel(app: AppModel, level: AdventureLevel, track: AdventureTrack, si
                     StarRow(level.stars(size), 18.dp)
                     Text("${plural(size, track.sizeUnit)} · 3★ = ${level.threeStars}", color = Theme.faint, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
-                Pill("Indice", Icons.Rounded.Lightbulb, Color.White.copy(alpha = if (showsHint) 0.25f else 0.12f), height = 44.dp, fontSize = 15) {
+                Pill(tr("Indice", "Hint"), Icons.Rounded.Lightbulb, Color.White.copy(alpha = if (showsHint) 0.25f else 0.12f), height = 44.dp, fontSize = 15) {
                     showsHint = !showsHint
                 }
             }
             if (showsHint) {
                 Text(level.hint, fontSize = 16.sp)
                 if (level.usesSensors && app.mode == HubMode.SIMULATED) {
-                    Text("En simulation : lance, puis touche le bouton du hub en haut pour régler les capteurs.", color = Theme.faint, fontSize = 14.sp)
+                    Text(tr("En simulation : lance, puis touche le bouton du hub en haut pour régler les capteurs.", "In simulation: press Run, then tap the hub button at the top to set the sensors."), color = Theme.faint, fontSize = 14.sp)
                 }
             }
             val (text, icon, color) = when (val mission = app.mission) {
                 is MissionStatus.Running ->
-                    Triple("Étapes : ${mission.progress.completedSteps} / ${level.stepCount}", Icons.AutoMirrored.Rounded.DirectionsRun, Theme.accent)
+                    Triple(tr("Étapes : ${mission.progress.completedSteps} / ${level.stepCount}", "Steps: ${mission.progress.completedSteps} / ${level.stepCount}"), Icons.AutoMirrored.Rounded.DirectionsRun, Theme.accent)
                 is MissionStatus.Failed -> Triple(
-                    if (mission.progress.brokeRule) "Trop tôt ! Une condition n'était pas remplie. Réessaie."
-                    else "Presque ! ${plural(mission.progress.completedSteps, "étape")} sur ${level.stepCount}. Réessaie.",
+                    if (mission.progress.brokeRule) tr("Trop tôt ! Une condition n'était pas remplie. Réessaie.", "Too soon! A condition was not met. Try again.")
+                    else tr("Presque ! ${plural(mission.progress.completedSteps, "étape")} sur ${level.stepCount}. Réessaie.",
+                        "Almost! ${plural(mission.progress.completedSteps, "step")} out of ${level.stepCount}. Try again."),
                     Icons.Rounded.Replay, Theme.warning)
                 else -> return@Column
             }
@@ -241,8 +244,8 @@ private fun Victory(level: AdventureLevel, unit: String, stars: Int, onReplay: (
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.65f)).pointerInput(Unit) { detectTapGestures { } }, Alignment.Center) {
         Column(Modifier.clip(RoundedCornerShape(32.dp)).background(Theme.panel).padding(36.dp, if (LocalCompact.current) 20.dp else 36.dp),
             Arrangement.spacedBy(18.dp), Alignment.CenterHorizontally) {
-            Text(if (onNext == null) "Aventure terminée !" else "Mission réussie !", fontSize = 36.sp, fontWeight = FontWeight.ExtraBold)
-            Row(Modifier.semantics(mergeDescendants = true) { contentDescription = "${plural(stars, "étoile")} sur 3" }, Arrangement.spacedBy(10.dp),
+            Text(if (onNext == null) tr("Aventure terminée !", "Adventure complete!") else tr("Mission réussie !", "Mission complete!"), fontSize = 36.sp, fontWeight = FontWeight.ExtraBold)
+            Row(Modifier.semantics(mergeDescendants = true) { contentDescription = tr("${plural(stars, "étoile")} sur 3", "${plural(stars, "star")} out of 3") }, Arrangement.spacedBy(10.dp),
                 Alignment.CenterVertically) {
                 for (index in 1..3) {
                     val isWon = index <= stars
@@ -253,13 +256,14 @@ private fun Victory(level: AdventureLevel, unit: String, stars: Int, onReplay: (
                     }, tint = if (isWon) Theme.star else Color.White.copy(alpha = 0.25f))
                 }
             }
-            Text(if (stars == 3) "Parfait !" else "Essaie avec ${plural(level.threeStars, unit)} ou moins pour 3 étoiles.",
+            Text(if (stars == 3) tr("Parfait !", "Perfect!") else tr("Essaie avec ${plural(level.threeStars, unit)} ou moins pour 3 étoiles.",
+                "Try with ${plural(level.threeStars, unit)} or fewer for 3 stars."),
                 color = Color.White.copy(alpha = 0.8f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 val quiet = Color.White.copy(alpha = 0.15f)
-                Pill("Carte", Icons.Rounded.Map, quiet, height = 56.dp, fontSize = 18, onClick = onMap)
-                Pill("Rejouer", Icons.Rounded.Replay, quiet, height = 56.dp, fontSize = 18, onClick = onReplay)
-                if (onNext != null) Pill("Suivant", Icons.AutoMirrored.Rounded.ArrowForward, Theme.worldColor(1), height = 56.dp, fontSize = 18, onClick = onNext)
+                Pill(tr("Carte", "Map"), Icons.Rounded.Map, quiet, height = 56.dp, fontSize = 18, onClick = onMap)
+                Pill(tr("Rejouer", "Replay"), Icons.Rounded.Replay, quiet, height = 56.dp, fontSize = 18, onClick = onReplay)
+                if (onNext != null) Pill(tr("Suivant", "Next"), Icons.AutoMirrored.Rounded.ArrowForward, Theme.worldColor(1), height = 56.dp, fontSize = 18, onClick = onNext)
             }
         }
     }

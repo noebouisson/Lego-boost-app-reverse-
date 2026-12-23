@@ -50,6 +50,7 @@ import fr.blockwork.blocks.LayoutPiece
 import fr.blockwork.blocks.SequenceRef
 import fr.blockwork.blocks.SlotRef
 import fr.blockwork.blocks.Value
+import fr.blockwork.i18n.tr
 
 /** Éditeur auquel appartiennent des blocs. Sans lui (palette, aperçu), les blocs sont inertes. */
 class BlockContext(val app: AppModel, val editor: BlockEditor)
@@ -158,7 +159,7 @@ private fun InputView(block: Block, key: String, context: BlockContext?) {
                     editor?.setInput(block.id, key, Value.Variable(name))
                 }
                 HorizontalDivider()
-                DropdownMenuItem({ Text("Nouvelle variable…", fontSize = 16.sp) }, {
+                DropdownMenuItem({ Text(tr("Nouvelle variable…", "New variable…"), fontSize = 16.sp) }, {
                     close()
                     editor?.prompt = EditorPrompt.NewVariable(block.id, key)
                 }, leadingIcon = { Icon(Icons.Rounded.Add, null) })
@@ -198,5 +199,5 @@ private fun MenuItem(option: BlockOption, isSelected: Boolean, onClick: () -> Un
     val swatch = Theme.swatch(option.id)
     DropdownMenuItem({ Text(option.label, fontSize = 16.sp) }, onClick,
         leadingIcon = swatch?.let { { Swatch(it) } },
-        trailingIcon = if (isSelected) ({ Icon(Icons.Rounded.Check, "choisi", tint = Theme.accent) }) else null)
+        trailingIcon = if (isSelected) ({ Icon(Icons.Rounded.Check, tr("choisi", "selected"), tint = Theme.accent) }) else null)
 }

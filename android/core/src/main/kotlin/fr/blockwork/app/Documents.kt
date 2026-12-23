@@ -6,13 +6,14 @@ import fr.blockwork.blocks.Project
 import fr.blockwork.blocks.Script
 import fr.blockwork.blocks.newId
 import fr.blockwork.blocks.now
+import fr.blockwork.i18n.tr
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import kotlinx.serialization.KSerializer
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -45,7 +46,7 @@ class DocumentKind<D>(
             { Project(name = it, scripts = listOf(Script(x = 80.0, y = 120.0, blocks = listOf(BlockCatalog.makeBlock(Opcode.whenStarted))))) })
         val python = DocumentKind(PythonProject.serializer(), { it.id }, { it.name }, { it.modifiedAt },
             { d, id, name, date -> d.copy(id = id, name = name, modifiedAt = date) },
-            { PythonProject(name = it, code = "# Mon programme\nrobot.avance(1)\n") })
+            { PythonProject(name = it, code = tr("# Mon programme\nrobot.avance(1)\n", "# My program\nrobot.forward(1)\n")) })
     }
 }
 
@@ -74,7 +75,7 @@ class DocumentStore<D>(private val directory: File, val kind: DocumentKind<D>) {
     fun rename(document: D, name: String) = save(kind.copy(document, kind.id(document), name, now()))
 
     fun duplicate(document: D): D =
-        kind.copy(document, newId(), kind.name(document) + " (copie)", now()).also(::save)
+        kind.copy(document, newId(), kind.name(document) + tr(" (copie)", " (copy)"), now()).also(::save)
 
     private fun file(id: String) = File(directory, "$id.json")
     private fun read(file: File): D? = runCatching { json.decodeFromString(kind.serializer, file.readText()) }.getOrNull()

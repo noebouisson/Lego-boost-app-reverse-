@@ -94,6 +94,8 @@ jobs:
           xcrun simctl install "$device" build/Build/Products/Debug-iphonesimulator/Blockwork.app
           shoot() {
             name=$1; shift
+            # Français, sauf si un autre « -langue » est donné ensuite.
+            case "$*" in *-langue*) ;; *) set -- "$@" -langue fr ;; esac
             xcrun simctl terminate "$device" com.example.blockwork || true
             xcrun simctl launch "$device" com.example.blockwork "$@"
             sleep 15
@@ -109,6 +111,10 @@ jobs:
           shoot saisie -ongletAccueil Aventures -langage Python -niveauOuvert 7 \
             -saisieDemo 'for i in range(3):\nrobot.avance(1)\nif i == 1:\nrobot.son("bip")\n'
           shoot projets -ongletAccueil 'Mes projets' -langage Python
+          shoot anglais-carte -langue en -ongletAccueil Aventures -langage Blocs
+          shoot anglais-blocs -langue en -ongletAccueil Aventures -langage Blocs -niveauOuvert 14
+          shoot anglais-python -langue en -ongletAccueil Aventures -langage Python -niveauOuvert 7 \
+            -codeDemo 'print("Hello!")\nfor i in range(3):\n    robot.forward(0.2)\nrobot.forwad(1)'
 
       - name: Package the simulator app
         run: |

@@ -1,4 +1,5 @@
 import Foundation
+import Localization
 
 /// Point d'entrée de la couche BLE : suit l'état du hub, configure les capteurs
 /// et envoie les commandes en attendant leur fin réelle (Port Output Command Feedback).
@@ -126,7 +127,7 @@ public actor HubSession {
         let r = Self.clampSpeed(right)
 
         guard let virtual = state.portID(for: .motorAB) else {
-            warn("Port virtuel A+B absent : commandes envoyées séparément à A et B.")
+            warn(tr("Port virtuel A+B absent : commandes envoyées séparément à A et B.", "Virtual port A+B is missing: commands are sent separately to A and B."))
             return try await both({ try await self.run(.motorA, speed: left, milliseconds: milliseconds, endState: endState) },
                                   { try await self.run(.motorB, speed: right, milliseconds: milliseconds, endState: endState) })
         }
@@ -152,7 +153,7 @@ public actor HubSession {
         guard angle > 0, l != 0 || r != 0 else { return .completed }
 
         guard let virtual = state.portID(for: .motorAB) else {
-            warn("Port virtuel A+B absent : commandes envoyées séparément à A et B.")
+            warn(tr("Port virtuel A+B absent : commandes envoyées séparément à A et B.", "Virtual port A+B is missing: commands are sent separately to A and B."))
             return try await both({ try await self.run(.motorA, speed: Int(l), degrees: angle, endState: endState) },
                                   { try await self.run(.motorB, speed: Int(r), degrees: angle, endState: endState) })
         }
@@ -285,7 +286,7 @@ public actor HubSession {
 
     private func timeOut(port: UInt8, id: UUID) {
         guard waiters[port]?.id == id else { return }
-        warn("Aucun Feedback du port \(port) dans le délai prévu : la commande est considérée terminée.")
+        warn(tr("Aucun Feedback du port \(port) dans le délai prévu : la commande est considérée terminée.", "No feedback from port \(port) in time: the command is considered finished."))
         resolve(port: port, id: id, with: .success(.timedOut))
     }
 
@@ -349,7 +350,7 @@ public actor HubSession {
             do {
                 handleMessage(try LWPDecoder.decode(data))
             } catch {
-                warn("Message illisible (\(error)) : \(data.hexString)")
+                warn(tr("Message illisible (\(error)) : \(data.hexString)", "Unreadable message (\(error)): \(data.hexString)"))
             }
         }
     }
@@ -359,12 +360,12 @@ public actor HubSession {
         state.connection = connection
 
         if connection.isConnected {
-            info("Connecté au hub.")
+            info(tr("Connecté au hub.", "Connected to the hub."))
             // Abonnements aux propriétés du hub (doc §3.5).
             transmit(LWPEncoder.hubProperty(.batteryVoltage, .enableUpdates))
             transmit(LWPEncoder.hubProperty(.button, .enableUpdates))
         } else {
-            if wasConnected { info("Hub déconnecté.") }
+            if wasConnected { info(tr("Hub déconnecté.", "Hub disconnected.")) }
             state.devices.removeAll()
             state.motorPositions.removeAll()
             state.color = nil
@@ -395,11 +396,11 @@ public actor HubSession {
             }
 
         case .hubAction(let action):
-            if action == HubAction.willSwitchOff.rawValue { info("Le hub s'éteint.") }
-            if action == HubAction.willDisconnect.rawValue { info("Le hub se déconnecte.") }
+            if action == HubAction.willSwitchOff.rawValue { info(tr("Le hub s'éteint.", "The hub is turning off.")) }
+            if action == HubAction.willDisconnect.rawValue { info(tr("Le hub se déconnecte.", "The hub is disconnecting.")) }
 
         case .hubAlert(let type, _, let payload):
-            if payload == 0xFF { warn("Alerte du hub, type \(type).") }
+            if payload == 0xFF { warn(tr("Alerte du hub, type \(type).", "Hub alert, type \(type).")) }
 
         case .attachedIO(let event):
             handleAttachedIO(event)
@@ -407,7 +408,7 @@ public actor HubSession {
         case .error(let commandType, let code):
             // 0x01 et 0x02 sont des accusés de réception (doc §3.9.2).
             if code > 0x02 {
-                warn(String(format: "Erreur du hub : commande 0x%02X, code 0x%02X.", commandType, code))
+                warn(String(format: tr("Erreur du hub : commande 0x%02X, code 0x%02X.", "Hub error: command 0x%02X, code 0x%02X."), commandType, code))
             }
 
         case .portInformation(let information):
@@ -418,7 +419,7 @@ public actor HubSession {
 
         case .portModeInformation(let information):
             guard let name = information.name else { return }
-            info("Port \(information.port), mode \(information.mode) : « \(name) »")
+            info(tr("Port \(information.port), mode \(information.mode) : « \(name) »", "Port \(information.port), mode \(information.mode): “\(name)”"))
             checkModeName(information, name: name)
 
         case .portValue(let port, let payload):
@@ -431,7 +432,7 @@ public actor HubSession {
             for feedback in feedbacks { handleFeedback(feedback) }
 
         case .unknown(let type, _):
-            info(String(format: "Message ignoré, type 0x%02X.", type))
+            info(String(format: tr("Message ignoré, type 0x%02X.", "Message ignored, type 0x%02X."), type))
         }
     }
 
@@ -446,11 +447,11 @@ public actor HubSession {
                 state.distance = nil
             }
             resolve(port: port, id: nil, with: .success(.discarded))
-            info("Port \(port) : appareil débranché.")
+            info(tr("Port \(port) : appareil débranché.", "Port \(port): device unplugged."))
 
         case .attached(let port, let ioType):
             state.devices[port] = AttachedDevice(port: port, ioType: ioType)
-            info("Port \(port) : \(ioType).")
+            info(tr("Port \(port) : \(ioType).", "Port \(port): \(ioType)."))
             if let mode = inputMode(for: ioType) {
                 let delta = ioType.isTachoMotor ? tuning.motorPositionDelta : 1
                 inputModes[port] = mode
@@ -461,7 +462,7 @@ public actor HubSession {
 
         case .attachedVirtual(let port, let ioType, let portA, let portB):
             state.devices[port] = AttachedDevice(port: port, ioType: ioType, members: [portA, portB])
-            info("Port virtuel \(port) : ports \(portA) et \(portB).")
+            info(tr("Port virtuel \(port) : ports \(portA) et \(portB).", "Virtual port \(port): ports \(portA) and \(portB)."))
         }
         publish()
     }
@@ -485,8 +486,8 @@ public actor HubSession {
               let mode = inputMode(for: device.ioType), mode == information.mode,
               let expected = expectedModeName(for: device.ioType) else { return }
         if name.trimmingCharacters(in: .whitespaces) != expected {
-            warn("Port \(information.port) : le mode \(mode) s'appelle « \(name) » au lieu de « \(expected) ». "
-                 + "Les valeurs de ce capteur risquent d'être mal interprétées.")
+            warn(tr("Port \(information.port) : le mode \(mode) s'appelle « \(name) » au lieu de « \(expected) ». ", "Port \(information.port): mode \(mode) is called “\(name)” instead of “\(expected)”. ")
+                 + tr("Les valeurs de ce capteur risquent d'être mal interprétées.", "The values of this sensor may be misread."))
         }
     }
 

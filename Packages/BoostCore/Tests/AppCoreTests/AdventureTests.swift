@@ -333,6 +333,35 @@ final class AdventureTests: XCTestCase {
         }
     }
 
+    private static let englishWords = [
+        ("avance", "forward"), ("recule", "backward"), ("tourne", "turn"), ("lumiere", "light"), (".son(", ".sound("),
+        ("attendre", "wait"), ("demarre", "start"), ("bouton", "button"), ("secoue", "shaken"), ("couleurs", "colors"),
+        ("couleur", "color"), ("danse", "dance"), ("double bip", "double beep"), ("\"bip", "\"beep"),
+        ("réussite", "success"), ("erreur", "error"), ("éteinte", "off"), ("rouge", "red"), ("jaune", "yellow"),
+        ("vert", "green"), ("bleu", "blue"),
+        ("violet", "purple"),
+    ]
+
+    /// Les mêmes programmes écrits en anglais, app en anglais.
+    func testEveryPythonLevelCanBeSolvedInEnglish() async {
+        AppLanguage.current = .english
+        defer { AppLanguage.current = .french }
+        await withTaskGroup(of: (AdventureLevel, MissionProgress, PythonError?).self) { group in
+            for level in PythonCatalog.levels {
+                guard let solution = Self.codes[level.id] else { continue }
+                let code = Self.englishWords.reduce(solution.code) { $0.replacingOccurrences(of: $1.0, with: $1.1) }
+                group.addTask {
+                    let (progress, error) = await Self.play(code, solution.gestures, on: level)
+                    return (level, progress, error)
+                }
+            }
+            for await (level, progress, error) in group {
+                XCTAssertTrue(progress.isComplete, "\(level.id) \(level.title) : \(progress)")
+                XCTAssertNil(error, level.title)
+            }
+        }
+    }
+
     /// Le texte de départ ne gagne jamais, et s'exécute sans erreur sauf s'il reste une ligne à compléter.
     func testPythonStarterCodeDoesNotWin() async {
         await withTaskGroup(of: (AdventureLevel, MissionProgress).self) { group in

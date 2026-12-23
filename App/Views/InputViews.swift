@@ -1,3 +1,4 @@
+import AppCore
 import BlockEngine
 import SwiftUI
 
@@ -105,7 +106,7 @@ struct NumberPad: View {
 
     @State private var text = ""
 
-    private let rows = [["7", "8", "9"], ["4", "5", "6"], ["1", "2", "3"], ["±", "0", ","]]
+    private let rows = [["7", "8", "9"], ["4", "5", "6"], ["1", "2", "3"], ["±", "0", Theme.decimalSeparator]]
 
     var body: some View {
         VStack(spacing: 10) {
@@ -124,7 +125,7 @@ struct NumberPad: View {
             .padding(.horizontal, 6)
 
             if let minimum, let maximum {
-                Text("de \(Theme.format(minimum)) à \(Theme.format(maximum))")
+                Text(tr("de \(Theme.format(minimum)) à \(Theme.format(maximum))", "from \(Theme.format(minimum)) to \(Theme.format(maximum))"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -168,9 +169,9 @@ struct NumberPad: View {
             } else {
                 text = "-" + text
             }
-        case ",":
-            if !text.contains(",") {
-                text += (text.isEmpty || text == "-") ? "0," : ","
+        case Theme.decimalSeparator:
+            if !text.contains(key) {
+                text += (text.isEmpty || text == "-") ? "0\(key)" : key
             }
         default:
             if text.count < 9 { text += key }
@@ -255,7 +256,7 @@ struct VariableChip: View {
                 Button {
                     onNew()
                 } label: {
-                    Label("Nouvelle variable…", systemImage: "plus")
+                    Label(tr("Nouvelle variable…", "New variable…"), systemImage: "plus")
                 }
             } label: {
                 chip

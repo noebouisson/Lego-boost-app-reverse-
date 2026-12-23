@@ -38,7 +38,7 @@ struct StarRow: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(count) étoile\(count > 1 ? "s" : "") sur 3")
+        .accessibilityLabel(tr("\(plural(count, "étoile")) sur 3", "\(plural(count, "star")) out of 3"))
     }
 }
 
@@ -111,7 +111,7 @@ struct AdventureMapView: View {
             }
         }
         .overlay(alignment: .topLeading) {
-            Label("Monde \(world.id) · \(world.title)", systemImage: Theme.symbol(forWorld: world.id))
+            Label(tr("Monde \(world.id) · \(world.title)", "World \(world.id) · \(world.title)"), systemImage: Theme.symbol(forWorld: world.id))
                 .font(.system(size: 22, weight: .heavy, design: .rounded))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 18)
@@ -183,7 +183,7 @@ struct AdventureMapView: View {
         }
         .buttonStyle(.plain)
         .disabled(!isUnlocked)
-        .accessibilityLabel("Niveau \(level.id), \(level.title)\(isUnlocked ? "" : ", verrouillé")")
+        .accessibilityLabel(tr("Niveau \(level.id), \(level.title)\(isUnlocked ? "" : tr(", verrouillé", ", locked"))", "Level \(level.id), \(level.title)\(isUnlocked ? "" : tr(", verrouillé", ", locked"))"))
         .overlay(alignment: .top) {
             VStack(spacing: 4) {
                 StarRow(count: progress.stars(for: level), size: 18)
@@ -275,14 +275,14 @@ struct MissionPanel: View {
                 Spacer(minLength: 8)
                 VStack(spacing: 2) {
                     StarRow(count: level.stars(forSize: size), size: 14)
-                    Text("\(size) \(track.sizeUnit)\(size > 1 ? "s" : "") · 3★ = \(level.threeStars)")
+                    Text("\(plural(size, track.sizeUnit)) · 3★ = \(level.threeStars)")
                         .font(.system(size: 12, weight: .semibold, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
                 Button {
                     showsHint.toggle()
                 } label: {
-                    Label("Indice", systemImage: showsHint ? "lightbulb.fill" : "lightbulb")
+                    Label(tr("Indice", "Hint"), systemImage: showsHint ? "lightbulb.fill" : "lightbulb")
                         .font(.system(size: 15, weight: .bold, design: .rounded))
                         .padding(.horizontal, 14)
                         .frame(height: 44)
@@ -293,7 +293,7 @@ struct MissionPanel: View {
             if showsHint {
                 Text(level.hint).font(.system(size: 16, design: .rounded))
                 if level.usesSensors, app.mode == .simulated {
-                    Text("En simulation : lance, puis touche le bouton du hub en haut pour régler les capteurs.")
+                    Text(tr("En simulation : lance, puis touche le bouton du hub en haut pour régler les capteurs.", "In simulation: press Run, then tap the hub button at the top to set the sensors."))
                         .font(.system(size: 14, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
@@ -315,11 +315,12 @@ struct MissionPanel: View {
     private var status: (text: String, symbol: String, color: Color)? {
         switch app.mission {
         case .running(let progress):
-            return ("Étapes : \(progress.completedSteps) / \(level.stepCount)", "figure.run", Theme.accent)
+            return (tr("Étapes : \(progress.completedSteps) / \(level.stepCount)", "Steps: \(progress.completedSteps) / \(level.stepCount)"), "figure.run", Theme.accent)
         case .failed(let progress) where progress.brokeRule:
-            return ("Trop tôt ! Une condition n'était pas remplie. Réessaie.", "arrow.counterclockwise", .orange)
+            return (tr("Trop tôt ! Une condition n'était pas remplie. Réessaie.", "Too soon! A condition was not met. Try again."), "arrow.counterclockwise", .orange)
         case .failed(let progress):
-            return ("Presque ! \(progress.completedSteps) étape\(progress.completedSteps > 1 ? "s" : "") sur \(level.stepCount). Réessaie.",
+            return (tr("Presque ! \(plural(progress.completedSteps, "étape")) sur \(level.stepCount). Réessaie.",
+                       "Almost! \(plural(progress.completedSteps, "step")) out of \(level.stepCount). Try again."),
                     "arrow.counterclockwise", .orange)
         case .succeeded, nil:
             return nil
@@ -343,7 +344,7 @@ struct VictoryView: View {
         ZStack {
             Color.black.opacity(0.65).ignoresSafeArea()
             VStack(spacing: 22) {
-                Text(onNext == nil ? "Aventure terminée !" : "Mission réussie !")
+                Text(onNext == nil ? tr("Aventure terminée !", "Adventure complete!") : tr("Mission réussie !", "Mission complete!"))
                     .font(.system(size: 38, weight: .heavy, design: .rounded))
                 HStack(spacing: 14) {
                     ForEach(1...3, id: \.self) { index in
@@ -357,15 +358,16 @@ struct VictoryView: View {
                     }
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(stars) étoiles sur 3")
-                Text(stars == 3 ? "Parfait !" : "Essaie avec \(level.threeStars) \(unit)\(level.threeStars > 1 ? "s" : "") ou moins pour 3 étoiles.")
+                .accessibilityLabel(tr("\(plural(stars, "étoile")) sur 3", "\(plural(stars, "star")) out of 3"))
+                Text(stars == 3 ? tr("Parfait !", "Perfect!") : tr("Essaie avec \(plural(level.threeStars, unit)) ou moins pour 3 étoiles.",
+                                                "Try with \(plural(level.threeStars, unit)) or fewer for 3 stars."))
                     .font(.system(size: 18, weight: .semibold, design: .rounded))
                     .foregroundStyle(.white.opacity(0.8))
                 HStack(spacing: 14) {
-                    button("Carte", "map.fill", Color.white.opacity(0.15), onMap)
-                    button("Rejouer", "arrow.counterclockwise", Color.white.opacity(0.15), onReplay)
+                    button(tr("Carte", "Map"), "map.fill", Color.white.opacity(0.15), onMap)
+                    button(tr("Rejouer", "Replay"), "arrow.counterclockwise", Color.white.opacity(0.15), onReplay)
                     if let onNext {
-                        button("Suivant", "arrow.right", Theme.color(forWorld: 1), onNext)
+                        button(tr("Suivant", "Next"), "arrow.right", Theme.color(forWorld: 1), onNext)
                     }
                 }
             }

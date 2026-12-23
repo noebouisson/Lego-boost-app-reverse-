@@ -1,5 +1,6 @@
 package fr.blockwork
 
+import fr.blockwork.i18n.AppLanguage
 import fr.blockwork.app.SoundPlaying
 import fr.blockwork.blocks.*
 import fr.blockwork.hub.HubSession
@@ -101,3 +102,9 @@ fun variable(name: String) = block(Opcode.variableValue, "name" to Value.Variabl
 fun compare(a: Value, op: String, b: Value) = block(Opcode.compare, "a" to a, "op" to op.o, "b" to b).r
 fun math(a: Value, op: String, b: Value) = block(Opcode.math, "a" to a, "op" to op.o, "b" to b).r
 fun assertContains(text: String, part: String) = assertTrue(part in text, "« $part » absent de « $text »")
+
+/** Exécute un test avec l'app en anglais. */
+suspend fun <T> inEnglish(body: suspend () -> T): T {
+    AppLanguage.current = AppLanguage.ENGLISH
+    try { return body() } finally { AppLanguage.current = AppLanguage.FRENCH }
+}

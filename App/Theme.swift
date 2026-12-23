@@ -1,3 +1,4 @@
+import AppCore
 import BlockEngine
 import SwiftUI
 
@@ -49,6 +50,9 @@ enum Theme {
         }
     }
 
+    /// Virgule en français, point en anglais.
+    static var decimalSeparator: String { tr(",", ".") }
+
     /// Nombre affiché sans décimales inutiles.
     static func format(_ value: Double) -> String {
         if value == value.rounded(), abs(value) < 1e9 {
@@ -56,7 +60,7 @@ enum Theme {
         }
         return String(format: "%.2f", value)
             .replacingOccurrences(of: "0+$", with: "", options: .regularExpression)
-            .replacingOccurrences(of: ".", with: ",")
+            .replacingOccurrences(of: ".", with: decimalSeparator)
     }
 }
 

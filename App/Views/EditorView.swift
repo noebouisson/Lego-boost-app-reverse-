@@ -48,16 +48,16 @@ struct EditorView: View {
         .sheet(isPresented: $showsHub) {
             ConnectionSheet()
         }
-        .alert("Nouvelle variable", isPresented: variablePromptBinding) {
-            TextField("Nom", text: $newVariableName)
-            Button("Créer") {
+        .alert(tr("Nouvelle variable", "New variable"), isPresented: variablePromptBinding) {
+            TextField(tr("Nom", "Name"), text: $newVariableName)
+            Button(tr("Créer", "Create")) {
                 if let prompt = editor.variablePrompt {
                     editor.chooseVariable(newVariableName, for: prompt.blockID, key: prompt.key)
                 }
                 editor.variablePrompt = nil
                 newVariableName = ""
             }
-            Button("Annuler", role: .cancel) {
+            Button(tr("Annuler", "Cancel"), role: .cancel) {
                 editor.variablePrompt = nil
                 newVariableName = ""
             }
@@ -104,7 +104,7 @@ struct EditorView: View {
                     .frame(height: 48)
                     .background(Capsule().fill(Theme.panelBackground))
             } else {
-                TextField("Nom du projet", text: $projectName)
+                TextField(tr("Nom du projet", "Project name"), text: $projectName)
                     .font(.system(size: 18, weight: .bold, design: .rounded))
                     .textFieldStyle(.plain)
                     .padding(.horizontal, 14)
@@ -234,7 +234,7 @@ struct RunButton: View {
                 showsHub = true
             }
         } label: {
-            Label(isRunning ? "Arrêter" : "Lancer", systemImage: isRunning ? "stop.fill" : "play.fill")
+            Label(isRunning ? tr("Arrêter", "Stop") : tr("Lancer", "Run"), systemImage: isRunning ? "stop.fill" : "play.fill")
                 .font(.system(size: 18, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 20)

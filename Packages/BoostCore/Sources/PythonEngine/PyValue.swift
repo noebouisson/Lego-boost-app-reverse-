@@ -1,4 +1,5 @@
 import Foundation
+import Localization
 
 /// Suite de valeurs : liste modifiable, ou n-uplet quand la valeur est `.tuple`.
 final class PySequence {
@@ -23,8 +24,8 @@ final class PySequence {
     }
 
     private func check() throws {
-        if items.count > Self.maximumCount { throw PythonError("la liste est trop longue.") }
-        if depth > Self.maximumDepth { throw PythonError("trop de listes les unes dans les autres.") }
+        if items.count > Self.maximumCount { throw PythonError(tr("la liste est trop longue.", "the list is too long.")) }
+        if depth > Self.maximumDepth { throw PythonError(tr("trop de listes les unes dans les autres.", "too many lists inside each other.")) }
     }
 
     func set(_ value: PyValue, at index: Int) throws {
@@ -81,15 +82,15 @@ enum PyValue {
 
     var typeName: String {
         switch self {
-        case .none: return "rien (None)"
-        case .bool: return "vrai/faux"
-        case .int, .float: return "un nombre"
-        case .string: return "un texte"
-        case .list: return "une liste"
-        case .tuple: return "un groupe de valeurs"
-        case .range: return "un range"
-        case .function, .builtin, .method: return "une fonction"
-        case .robot: return "le robot"
+        case .none: return tr("rien (None)", "nothing (None)")
+        case .bool: return tr("vrai/faux", "true/false")
+        case .int, .float: return tr("un nombre", "a number")
+        case .string: return tr("un texte", "a text")
+        case .list: return tr("une liste", "a list")
+        case .tuple: return tr("un groupe de valeurs", "a group of values")
+        case .range: return tr("un range", "a range")
+        case .function, .builtin, .method: return tr("une fonction", "a function")
+        case .robot: return tr("le robot", "the robot")
         }
     }
 
@@ -139,8 +140,8 @@ enum PyValue {
             return "(" + Self.join(sequence.items, depth) + (sequence.items.count == 1 ? ",)" : ")")
         case .range(let range):
             return range.step == 1 ? "range(\(range.start), \(range.stop))" : "range(\(range.start), \(range.stop), \(range.step))"
-        case .function(let definition): return "<fonction \(definition.name)>"
-        case .builtin(let name), .method(_, let name): return "<fonction \(name)>"
+        case .function(let definition): return tr("<fonction \(definition.name)>", "<function \(definition.name)>")
+        case .builtin(let name), .method(_, let name): return tr("<fonction \(name)>", "<function \(name)>")
         case .robot: return "<robot>"
         }
     }
@@ -174,6 +175,6 @@ enum PyValue {
         if let x = a.integer, let y = b.integer { return x < y }
         if let x = a.double, let y = b.double { return x < y }
         if case .string(let x) = a, case .string(let y) = b { return x < y }
-        throw PythonError("on ne peut pas comparer \(a.typeName) avec \(b.typeName).")
+        throw PythonError(tr("on ne peut pas comparer \(a.typeName) avec \(b.typeName).", "you can't compare \(a.typeName) with \(b.typeName)."))
     }
 }

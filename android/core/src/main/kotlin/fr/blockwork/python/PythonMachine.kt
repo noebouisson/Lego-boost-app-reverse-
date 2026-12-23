@@ -1,6 +1,8 @@
 package fr.blockwork.python
 
 import fr.blockwork.blocks.RobotDevice
+import fr.blockwork.i18n.plural
+import fr.blockwork.i18n.tr
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -68,7 +70,7 @@ internal class PythonMachine(
                     is PyValue.Function -> value.definition.name
                     else -> return null
                 }
-                fail("ajoute des parenthèses pour lancer « $name() ».")
+                fail(tr("ajoute des parenthèses pour lancer « $name() ».", "add brackets to run “$name()”."))
             }
             is Statement.Assign -> assign(evaluate(statement.value, scope), statement.target, scope)
             is Statement.Augmented -> {
@@ -120,31 +122,31 @@ internal class PythonMachine(
     /** Donne l'élément demandé d'une boucle, null à la fin. La liste peut changer pendant la boucle. */
     private fun itemReader(value: PyValue): (Long) -> PyValue? = when (value) {
         is PyValue.Range -> { index -> if (index < value.range.count) PyValue.Integer(value.range.at(index)) else null }
-        is PyValue.Integer -> fail("on ne peut pas répéter un nombre. Écris range(…) autour.")
+        is PyValue.Integer -> fail(tr("on ne peut pas répéter un nombre. Écris range(…) autour.", "you can't loop over a number. Write range(…) around it."))
         is PyValue.PyList, is PyValue.Tuple, is PyValue.Text -> itemsOf(value).let { items -> { index -> items.getOrNull(index.toInt()) } }
-        else -> fail("on ne peut pas parcourir ${value.typeName}.")
+        else -> fail(tr("on ne peut pas parcourir ${value.typeName}.", "you can't loop over ${value.typeName}."))
     }
 
     // MARK: Variables
 
     private fun store(value: PyValue, name: String, scope: Scope) {
-        if (name == PythonLibrary.ROBOT) fail("« robot » est déjà pris, choisis un autre nom.")
+        if (name == PythonLibrary.ROBOT) fail(tr("« robot » est déjà pris, choisis un autre nom.", "“robot” is already taken, choose another name."))
         (if (scope.owns(name)) scope else globals).values[name] = value
     }
 
     private fun lookUp(name: String, scope: Scope): PyValue {
         if (scope.owns(name)) {
             scope.values[name]?.let { return it }
-            if (name in globals.values) fail("pour changer « $name » dans la fonction, ajoute « global $name » au début.")
-            fail("« $name » n'a pas encore de valeur.")
+            if (name in globals.values) fail(tr("pour changer « $name » dans la fonction, ajoute « global $name » au début.", "to change “$name” in the function, add “global $name” at the start."))
+            fail(tr("« $name » n'a pas encore de valeur.", "“$name” has no value yet."))
         }
         globals.values[name]?.let { return it }
         if (name == PythonLibrary.ROBOT) return PyValue.Robot
         if (name in PythonLibrary.functions) return PyValue.Builtin(name)
-        if (name == "input") fail("« input » n'existe pas ici. Utilise le bouton du robot.")
-        if (name in PythonLibrary.robotMethods) fail("écris « robot.$name » pour parler au robot.")
+        if (name == "input") fail(tr("« input » n'existe pas ici. Utilise le bouton du robot.", "“input” does not exist here. Use the robot's button."))
+        if (PythonLibrary.command(name) != null) fail(tr("écris « robot.$name » pour parler au robot.", "write “robot.$name” to talk to the robot."))
         val known = globals.values.keys + scope.values.keys + PythonLibrary.functions + listOf(PythonLibrary.ROBOT, "True", "False", "None")
-        fail("je ne connais pas « $name »." + Suggestion.hint(name, known))
+        fail(tr("je ne connais pas « $name ».", "I don't know “$name”.") + Suggestion.hint(name, known))
     }
 
     private suspend fun assign(value: PyValue, target: Expression, scope: Scope) {
@@ -152,23 +154,24 @@ internal class PythonMachine(
             target is Expression.Name -> store(value, target.name, scope)
             target is Expression.Items && target.isTuple -> {
                 val items = itemsOf(value).toList()
-                if (items.size != target.items.size) fail("il y a ${target.items.size} variables mais ${items.size} valeurs.")
+                if (items.size != target.items.size) fail(tr("il y a ${target.items.size} variables mais ${items.size} valeurs.", "there are ${target.items.size} variables but ${items.size} values."))
                 target.items.forEachIndexed { index, part -> assign(items[index], part, scope) }
             }
             target is Expression.Index -> {
                 val list = (evaluate(target.container, scope) as? PyValue.PyList)?.sequence
-                    ?: fail("on ne peut changer une case que dans une liste.")
+                    ?: fail(tr("on ne peut changer une case que dans une liste.", "you can only change a position in a list."))
                 val index = evaluate(target.index, scope)
                 list[position(index, list.items.size.toLong()).toInt()] = value
             }
-            else -> fail("on ne peut donner une valeur qu'à une variable.")
+            else -> fail(tr("on ne peut donner une valeur qu'à une variable.", "you can only give a value to a variable."))
         }
     }
 
     private fun position(value: PyValue, count: Long): Long {
-        val index = value.integer ?: fail("le numéro de case doit être un nombre entier.")
+        val index = value.integer ?: fail(tr("le numéro de case doit être un nombre entier.", "the position must be a whole number."))
         if (index < -count || index >= count) {
-            fail("la case $index n'existe pas : il y a $count élément${if (count > 1) "s" else ""}, et on compte à partir de 0.")
+            fail(tr("la case $index n'existe pas : il y a ${plural(count.toInt(), "élément")}, et on compte à partir de 0.",
+                "position $index does not exist: there are ${plural(count.toInt(), "item")}, and we count from 0."))
         }
         return if (index < 0) index + count else index
     }
@@ -236,31 +239,32 @@ internal class PythonMachine(
                 is FormatPart.Value -> {
                     val value = evaluate(part.expression, scope)
                     text.append(if (part.decimals == null) value.text else {
-                        val number = value.number ?: fail("ce format ne marche qu'avec un nombre, pas ${value.typeName}.")
+                        val number = value.number ?: fail(tr("ce format ne marche qu'avec un nombre, pas ${value.typeName}.", "this format only works with a number, not ${value.typeName}."))
                         "%.${part.decimals}f".format(java.util.Locale.ROOT, number)
                     })
                 }
             }
-            if (text.length > PyValue.MAXIMUM_TEXT) fail("le texte est trop long.")
+            if (text.length > PyValue.MAXIMUM_TEXT) fail(tr("le texte est trop long.", "the text is too long."))
         }
         return PyValue.Text(text.toString())
     }
 
     private suspend fun bound(expression: Expression?, default: Int, count: Int, scope: Scope): Int {
         if (expression == null) return default
-        val value = evaluate(expression, scope).integer ?: fail("le numéro de case doit être un nombre entier.")
+        val value = evaluate(expression, scope).integer ?: fail(tr("le numéro de case doit être un nombre entier.", "the position must be a whole number."))
         val limited = value.coerceIn(-count.toLong(), count.toLong()).toInt()
         return if (limited < 0) count + limited else limited
     }
 
     private fun attribute(name: String, value: PyValue): PyValue {
         val known: Collection<String> = when (value) {
-            PyValue.Robot -> PythonLibrary.robotMethods.keys
+            PyValue.Robot -> listOfNotNull(name.takeIf { PythonLibrary.command(it) != null })
             is PyValue.PyList -> PythonLibrary.listMethods
             is PyValue.Text -> PythonLibrary.textMethods
             else -> emptyList()
         }
-        if (name !in known) fail("« $name » n'existe pas pour ${value.typeName}." + Suggestion.hint(name, known))
+        if (name !in known) fail(tr("« $name » n'existe pas pour ${value.typeName}.", "“$name” does not exist for ${value.typeName}.") +
+            if (value == PyValue.Robot) PythonLibrary.commandHint(name) else Suggestion.hint(name, known))
         return PyValue.Method(value, name)
     }
 
@@ -269,22 +273,25 @@ internal class PythonMachine(
     private suspend fun call(callee: PyValue, arguments: List<PyValue>, named: List<Pair<String, PyValue>>): PyValue {
         if (callee is PyValue.Function) return call(callee.definition, arguments, named)
         if (callee is PyValue.Method && callee.receiver == PyValue.Robot) {
-            val values = bind(callee.name, PythonLibrary.robotMethods.getValue(callee.name), arguments, named)
+            val command = PythonLibrary.command(callee.name) ?: callee.name
+            val parameters = PythonLibrary.robotMethods.getValue(command).map(PythonLibrary::shownParameter)
+            val known = named.map { (name, value) -> PythonLibrary.shownParameter(PythonLibrary.frenchParameter(name)) to value }
+            val values = bind(callee.name, parameters, arguments, known).mapKeys { PythonLibrary.frenchParameter(it.key) }
             onWait(line)
-            return robot.call(callee.name, values).also { sliceStart = System.nanoTime() }
+            return robot.call(command, callee.name, values).also { sliceStart = System.nanoTime() }
         }
         val name = (callee as? PyValue.Method)?.name ?: (callee as? PyValue.Builtin)?.name
-            ?: fail("${callee.typeName} n'est pas une fonction : enlève les parenthèses.")
-        if (named.isNotEmpty()) fail("« $name » n'accepte pas de valeur avec un nom.")
+            ?: fail(tr("${callee.typeName} n'est pas une fonction : enlève les parenthèses.", "${callee.typeName} is not a function: remove the brackets."))
+        if (named.isNotEmpty()) fail(tr("« $name » n'accepte pas de valeur avec un nom.", "“$name” does not accept a value with a name."))
         if (callee is PyValue.Method) return Methods.call(name, callee.receiver, arguments)
         return when (name) {
             "print" -> {
                 onPrint(arguments.joinToString(" ") { it.text }.take(2000))
                 PyValue.None
             }
-            "attendre" -> {
-                val seconds = arguments.singleOrNull()?.number ?: fail("donne la durée en secondes. Exemple : attendre(1)")
-                if (seconds < 0) fail("la durée ne peut pas être négative.")
+            "attendre", "wait" -> {
+                val seconds = arguments.singleOrNull()?.number ?: fail(tr("donne la durée en secondes. Exemple : attendre(1)", "give the duration in seconds. Example: wait(1)"))
+                if (seconds < 0) fail(tr("la durée ne peut pas être négative.", "the duration can't be negative."))
                 onWait(line)
                 delay((seconds.coerceAtMost(86_400.0) * 1000).toLong())
                 sliceStart = System.nanoTime()
@@ -298,27 +305,27 @@ internal class PythonMachine(
     private fun bind(function: String, parameters: List<String>, arguments: List<PyValue>,
                      named: List<Pair<String, PyValue>>): Map<String, PyValue> {
         if (arguments.size > parameters.size) {
-            val limit = if (parameters.isEmpty()) "aucune valeur" else "au plus ${parameters.size} valeur${if (parameters.size > 1) "s" else ""}"
-            fail("« $function » accepte $limit, et tu en donnes ${arguments.size}.")
+            val limit = if (parameters.isEmpty()) tr("aucune valeur", "no value") else tr("au plus ${plural(parameters.size, "valeur")}", "at most ${plural(parameters.size, "value")}")
+            fail(tr("« $function » accepte $limit, et tu en donnes ${arguments.size}.", "“$function” accepts $limit, and you give ${arguments.size}."))
         }
         val values = parameters.zip(arguments).toMap(HashMap())
         for ((name, value) in named) {
-            if (name !in parameters) fail("« $function » n'a pas de valeur « $name »." + Suggestion.hint(name, parameters))
-            if (values.put(name, value) != null) fail("« $name » est donné deux fois.")
+            if (name !in parameters) fail(tr("« $function » n'a pas de valeur « $name ».", "“$function” has no value called “$name”.") + Suggestion.hint(name, parameters))
+            if (values.put(name, value) != null) fail(tr("« $name » est donné deux fois.", "“$name” is given twice."))
         }
         return values
     }
 
     private suspend fun call(definition: FunctionDefinition, arguments: List<PyValue>, named: List<Pair<String, PyValue>>): PyValue {
         val callLine = line
-        if (calls >= MAXIMUM_CALLS) fail("la fonction « ${definition.name} » s'appelle elle-même sans fin.")
+        if (calls >= MAXIMUM_CALLS) fail(tr("la fonction « ${definition.name} » s'appelle elle-même sans fin.", "the function “${definition.name}” calls itself forever."))
         calls++
         try {
             val scope = Scope(definition)
             scope.values += bind(definition.name, definition.parameters.map { it.name }, arguments, named)
             for (parameter in definition.parameters) {
                 if (parameter.name in scope.values) continue
-                val default = parameter.default ?: fail("il manque la valeur « ${parameter.name} » pour « ${definition.name} ».")
+                val default = parameter.default ?: fail(tr("il manque la valeur « ${parameter.name} » pour « ${definition.name} ».", "the value “${parameter.name}” is missing for “${definition.name}”."))
                 scope.values[parameter.name] = evaluate(default, globals)
             }
             val flow = execute(definition.body, scope)

@@ -8,7 +8,7 @@ targets:
   UITests:
     type: bundle.ui-testing
     platform: iOS
-    sources: [DragAndDropTests.swift]
+    sources: [DragAndDropTests.swift, LanguageTests.swift]
     settings:
       GENERATE_INFOPLIST_FILE: YES
       TARGETED_DEVICE_FAMILY: "2"

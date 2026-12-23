@@ -1,3 +1,4 @@
+import AppCore
 import PythonEngine
 import SwiftUI
 import UIKit
@@ -106,7 +107,7 @@ final class CodeTextView: UITextView {
         inlinePredictionType = .no
         alwaysBounceVertical = true
         textContainerInset = UIEdgeInsets(top: 16, left: Self.gutterWidth + 6, bottom: 40, right: 16)
-        accessibilityLabel = "Code Python"
+        accessibilityLabel = tr("Code Python", "Python code")
 
         activeMark.backgroundColor = UIColor(Theme.star).withAlphaComponent(0.22)
         errorMark.backgroundColor = UIColor.systemRed.withAlphaComponent(0.30)

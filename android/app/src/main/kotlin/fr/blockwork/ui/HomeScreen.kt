@@ -1,6 +1,7 @@
 package fr.blockwork.ui
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,6 +48,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,17 +62,24 @@ import fr.blockwork.app.DocumentStore
 import fr.blockwork.app.PythonProject
 import fr.blockwork.blocks.Project
 import fr.blockwork.blocks.allIds
+import fr.blockwork.i18n.AppLanguage
+import fr.blockwork.i18n.plural
+import fr.blockwork.i18n.tr
 import fr.blockwork.python.PythonRunner
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
 
-private enum class HomeTab(val title: String, val icon: ImageVector) {
-    PROJECTS("Mes projets", Icons.Rounded.Layers), ADVENTURES("Aventures", Icons.Rounded.Map)
+private enum class HomeTab(val icon: ImageVector) {
+    PROJECTS(Icons.Rounded.Layers), ADVENTURES(Icons.Rounded.Map);
+
+    val title get() = if (this == PROJECTS) tr("Mes projets", "My projects") else tr("Aventures", "Adventures")
 }
 
-private enum class Language(val title: String, val icon: ImageVector, val track: AdventureTrack) {
-    BLOCKS("Blocs", Icons.Rounded.Extension, AdventureTrack.BLOCKS), PYTHON("Python", Icons.Rounded.Code, AdventureTrack.PYTHON)
+private enum class Language(val icon: ImageVector, val track: AdventureTrack) {
+    BLOCKS(Icons.Rounded.Extension, AdventureTrack.BLOCKS), PYTHON(Icons.Rounded.Code, AdventureTrack.PYTHON);
+
+    val title get() = if (this == BLOCKS) tr("Blocs", "Blocks") else "Python"
 }
 
 /** Écran affiché : l'accueil, ou un programme ouvert par-dessus. */
@@ -81,19 +93,34 @@ private sealed interface Screen {
 @Composable
 fun Root(app: AppModel) {
     var screen by remember { mutableStateOf<Screen>(Screen.Home) }
+    val settings = homeSettings()
+    var appLanguage by remember { mutableStateOf(savedLanguage(settings).also { AppLanguage.current = it }) }
     val home = { screen = Screen.Home }
-    when (val current = screen) {
-        Screen.Home -> HomeScreen(app) { screen = it }
+    val changeLanguage = { chosen: AppLanguage ->
+        AppLanguage.current = chosen
+        appLanguage = chosen
+        settings.edit().putString("langue", chosen.code).apply()
+    }
+    // Tout l'écran est refait dans la nouvelle langue.
+    key(appLanguage) { when (val current = screen) {
+        Screen.Home -> HomeScreen(app, changeLanguage) { screen = it }
         is Screen.Blocks -> BlockEditorScreen(app, current.project, app.blockProjects, onClose = home)
         is Screen.Python -> PythonScreen(app, current.project, app.pythonProjects, onClose = home)
         is Screen.Play -> AdventurePlay(app, current.track, current.level, onClose = home)
-    }
+    } }
 }
+
+@Composable
+private fun homeSettings() = LocalContext.current.getSharedPreferences("accueil", Context.MODE_PRIVATE)
+
+/** Langue choisie ; au premier lancement, celle de l'appareil. */
+private fun savedLanguage(settings: SharedPreferences) =
+    AppLanguage.of(settings.getString("langue", null)) ?: AppLanguage.matching(Locale.getDefault())
 
 /** Accueil : projets libres et carte des aventures, en blocs ou en Python. */
 @Composable
-private fun HomeScreen(app: AppModel, open: (Screen) -> Unit) {
-    val settings = LocalContext.current.getSharedPreferences("accueil", Context.MODE_PRIVATE)
+private fun HomeScreen(app: AppModel, changeLanguage: (AppLanguage) -> Unit, open: (Screen) -> Unit) {
+    val settings = homeSettings()
     var tab by remember { mutableStateOf(HomeTab.entries[settings.getInt("onglet", 0)]) }
     var language by remember { mutableStateOf(Language.entries[settings.getInt("langage", 0)]) }
     var showsHub by remember { mutableStateOf(false) }
@@ -121,6 +148,18 @@ private fun HomeScreen(app: AppModel, open: (Screen) -> Unit) {
                     }
                 }
                 Spacer(Modifier.weight(1f))
+                // Français ou anglais, pour toute l'app.
+                Row(Modifier.clip(CircleShape).background(Theme.panel).padding(4.dp)) {
+                    for (item in AppLanguage.entries) {
+                        val isChosen = item == AppLanguage.current
+                        Text(if (compact) item.code.uppercase() else item.title,
+                            Modifier.clip(CircleShape).background(Color.White.copy(alpha = if (isChosen) 0.2f else 0f))
+                                .clickable(role = Role.Button) { changeLanguage(item) }
+                                .semantics { contentDescription = item.title; selected = isChosen }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            color = Color.White.copy(alpha = if (isChosen) 1f else 0.6f), fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
+                }
                 HubStatusButton(app) { showsHub = true }
             }
             key(tab, language) {
@@ -134,9 +173,11 @@ private fun HomeScreen(app: AppModel, open: (Screen) -> Unit) {
 }
 
 private fun summary(project: Project) =
-    "${plural(project.scripts.count { it.isRunnable }, "script")} · ${plural(project.scripts.sumOf { it.blocks.allIds().size }, "bloc")}"
+    "${plural(project.scripts.count { it.isRunnable }, "script")} · ${plural(project.scripts.sumOf { it.blocks.allIds().size }, tr("bloc", "block"))}"
 
-private fun summary(project: PythonProject) = plural(PythonRunner.lineCount(project.code), "ligne") + " de code"
+private fun summary(project: PythonProject) = PythonRunner.lineCount(project.code).let {
+    tr("${plural(it, "ligne")} de code", "${plural(it, "line")} of code")
+}
 
 /** Grille de projets : ouvrir, créer, renommer, dupliquer, supprimer. */
 @Composable
@@ -158,10 +199,10 @@ private fun <D> ProjectGrid(store: DocumentStore<D>, icon: ImageVector, summary:
             verticalArrangement = Arrangement.spacedBy(18.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             item {
                 Column(Modifier.fillMaxWidth().height(160.dp).clip(CARD).border(2.dp, Theme.accent.copy(alpha = 0.7f), CARD)
-                    .clickable { perform { open(store.create("Projet ${projects.size + 1}")) } },
+                    .clickable { perform { open(store.create(tr("Projet ${projects.size + 1}", "Project ${projects.size + 1}"))) } },
                     Arrangement.spacedBy(12.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
                     Icon(Icons.Rounded.AddCircle, null, Modifier.size(48.dp), tint = Theme.accent)
-                    Text("Nouveau projet", color = Theme.accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("Nouveau projet", "New project"), color = Theme.accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 }
             }
             items(projects, key = kind.id) { project ->
@@ -170,18 +211,18 @@ private fun <D> ProjectGrid(store: DocumentStore<D>, icon: ImageVector, summary:
             }
         }
         renaming?.let { project ->
-            Question("Renommer le projet", initialText = kind.name(project), confirm = "Renommer", onDismiss = { renaming = null }) { name ->
+            Question(tr("Renommer le projet", "Rename the project"), initialText = kind.name(project), confirm = tr("Renommer", "Rename"), onDismiss = { renaming = null }) { name ->
                 if (name.isNotBlank()) perform { store.rename(project, name.trim()) }
             }
         }
         deleting?.let { project ->
-            Question("Supprimer ce projet ?", "« ${kind.name(project)} » sera supprimé définitivement.", confirm = "Supprimer",
+            Question(tr("Supprimer ce projet ?", "Delete this project?"), tr("« ${kind.name(project)} » sera supprimé définitivement.", "“${kind.name(project)}” will be deleted forever."), confirm = tr("Supprimer", "Delete"),
                 color = Theme.warning, onDismiss = { deleting = null }) { perform { store.delete(project) } }
         }
         error?.let { message ->
             Overlay({ error = null }) {
                 Panel {
-                    Text("Erreur", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("Erreur", "Error"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     Text(message)
                     Pill("OK", color = Theme.accent, content = Color.Black) { error = null }
                 }
@@ -201,10 +242,10 @@ private fun Card(name: String, summary: String, modifiedAt: Double, icon: ImageV
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Icon(icon, null, Modifier.size(28.dp), tint = Theme.accent)
             Box {
-                IconButton({ showsMenu = true }) { Icon(Icons.Rounded.MoreVert, "Options de $name", tint = Theme.faint) }
+                IconButton({ showsMenu = true }) { Icon(Icons.Rounded.MoreVert, tr("Options de $name", "Options for $name"), tint = Theme.faint) }
                 DropdownMenu(showsMenu, { showsMenu = false }) {
-                    for ((label, symbol, action) in listOf(Triple("Renommer", Icons.Rounded.Edit, onRename),
-                        Triple("Dupliquer", Icons.Rounded.ContentCopy, onDuplicate), Triple("Supprimer", Icons.Rounded.Delete, onDelete))) {
+                    for ((label, symbol, action) in listOf(Triple(tr("Renommer", "Rename"), Icons.Rounded.Edit, onRename),
+                        Triple(tr("Dupliquer", "Duplicate"), Icons.Rounded.ContentCopy, onDuplicate), Triple(tr("Supprimer", "Delete"), Icons.Rounded.Delete, onDelete))) {
                         DropdownMenuItem({ Text(label, fontSize = 16.sp) }, {
                             showsMenu = false
                             action()
@@ -216,7 +257,7 @@ private fun Card(name: String, summary: String, modifiedAt: Double, icon: ImageV
         Spacer(Modifier.weight(1f))
         Text(name, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(summary, color = Theme.faint, fontSize = 14.sp)
-        Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.FRENCH).format(Date((modifiedAt * 1000).toLong())),
+        Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, AppLanguage.current.locale).format(Date((modifiedAt * 1000).toLong())),
             color = Theme.faint, fontSize = 13.sp)
     }
 }

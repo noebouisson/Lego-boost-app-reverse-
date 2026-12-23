@@ -1,4 +1,5 @@
 import Foundation
+import Localization
 
 public enum BlockCategory: String, CaseIterable, Sendable {
     case triggers
@@ -9,11 +10,11 @@ public enum BlockCategory: String, CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .triggers: return "Déclencheurs"
+        case .triggers: return tr("Déclencheurs", "Triggers")
         case .actions: return "Actions"
-        case .control: return "Contrôle"
-        case .sensors: return "Capteurs"
-        case .data: return "Données"
+        case .control: return tr("Contrôle", "Control")
+        case .sensors: return tr("Capteurs", "Sensors")
+        case .data: return tr("Données", "Data")
         }
     }
 }
@@ -99,7 +100,8 @@ public enum BlockCatalog {
 
     /// Blocs d'une catégorie, dans l'ordre de la palette.
     public static func opcodes(in category: BlockCategory) -> [Opcode] {
-        ordered.filter { specs[$0]?.category == category }
+        let specs = specs
+        return ordered.filter { specs[$0]?.category == category }
     }
 
     /// Crée un bloc avec ses paramètres par défaut.
@@ -129,63 +131,63 @@ public enum BlockCatalog {
         }
     }
 
-    public static let defaultVariableName = "compteur"
+    public static var defaultVariableName: String { tr("compteur", "counter") }
 
     // MARK: - Listes de choix
 
-    public static let motorOptions = [
+    public static var motorOptions: [BlockOption] { [
         BlockOption(MotorTarget.a.rawValue, "A"),
         BlockOption(MotorTarget.b.rawValue, "B"),
         BlockOption(MotorTarget.ab.rawValue, "A+B"),
-        BlockOption(MotorTarget.external.rawValue, "externe"),
-    ]
+        BlockOption(MotorTarget.external.rawValue, tr("externe", "external")),
+    ] }
 
-    public static let detectedColorOptions = [
-        BlockOption(DetectedColor.red.rawValue, "rouge"),
-        BlockOption(DetectedColor.yellow.rawValue, "jaune"),
-        BlockOption(DetectedColor.green.rawValue, "vert"),
-        BlockOption(DetectedColor.blue.rawValue, "bleu"),
-        BlockOption(DetectedColor.white.rawValue, "blanc"),
-        BlockOption(DetectedColor.black.rawValue, "noir"),
-    ]
+    public static var detectedColorOptions: [BlockOption] { [
+        BlockOption(DetectedColor.red.rawValue, tr("rouge", "red")),
+        BlockOption(DetectedColor.yellow.rawValue, tr("jaune", "yellow")),
+        BlockOption(DetectedColor.green.rawValue, tr("vert", "green")),
+        BlockOption(DetectedColor.blue.rawValue, tr("bleu", "blue")),
+        BlockOption(DetectedColor.white.rawValue, tr("blanc", "white")),
+        BlockOption(DetectedColor.black.rawValue, tr("noir", "black")),
+    ] }
 
-    public static let lightColorOptions = [
-        BlockOption(LightColor.red.rawValue, "rouge"),
+    public static var lightColorOptions: [BlockOption] { [
+        BlockOption(LightColor.red.rawValue, tr("rouge", "red")),
         BlockOption(LightColor.orange.rawValue, "orange"),
-        BlockOption(LightColor.yellow.rawValue, "jaune"),
-        BlockOption(LightColor.green.rawValue, "vert"),
+        BlockOption(LightColor.yellow.rawValue, tr("jaune", "yellow")),
+        BlockOption(LightColor.green.rawValue, tr("vert", "green")),
         BlockOption(LightColor.cyan.rawValue, "turquoise"),
-        BlockOption(LightColor.lightBlue.rawValue, "bleu clair"),
-        BlockOption(LightColor.blue.rawValue, "bleu"),
-        BlockOption(LightColor.purple.rawValue, "violet"),
-        BlockOption(LightColor.pink.rawValue, "rose"),
-        BlockOption(LightColor.white.rawValue, "blanc"),
-        BlockOption(LightColor.off.rawValue, "éteinte"),
-    ]
+        BlockOption(LightColor.lightBlue.rawValue, tr("bleu clair", "light blue")),
+        BlockOption(LightColor.blue.rawValue, tr("bleu", "blue")),
+        BlockOption(LightColor.purple.rawValue, tr("violet", "purple")),
+        BlockOption(LightColor.pink.rawValue, tr("rose", "pink")),
+        BlockOption(LightColor.white.rawValue, tr("blanc", "white")),
+        BlockOption(LightColor.off.rawValue, tr("éteinte", "off")),
+    ] }
 
-    public static let soundOptions = [
-        BlockOption(SoundID.beep.rawValue, "bip"),
-        BlockOption(SoundID.doubleBeep.rawValue, "double bip"),
-        BlockOption(SoundID.rise.rawValue, "montée"),
-        BlockOption(SoundID.fall.rawValue, "descente"),
-        BlockOption(SoundID.success.rawValue, "réussite"),
-        BlockOption(SoundID.error.rawValue, "erreur"),
+    public static var soundOptions: [BlockOption] { [
+        BlockOption(SoundID.beep.rawValue, tr("bip", "beep")),
+        BlockOption(SoundID.doubleBeep.rawValue, tr("double bip", "double beep")),
+        BlockOption(SoundID.rise.rawValue, tr("montée", "rise")),
+        BlockOption(SoundID.fall.rawValue, tr("descente", "fall")),
+        BlockOption(SoundID.success.rawValue, tr("réussite", "success")),
+        BlockOption(SoundID.error.rawValue, tr("erreur", "error")),
         BlockOption(SoundID.laser.rawValue, "laser"),
         BlockOption(SoundID.robot.rawValue, "robot"),
-    ]
+    ] }
 
-    public static let tiltDirectionOptions = [
-        BlockOption(TiltDirection.any.rawValue, "n'importe où"),
-        BlockOption(TiltDirection.forward.rawValue, "vers l'avant"),
-        BlockOption(TiltDirection.backward.rawValue, "vers l'arrière"),
-        BlockOption(TiltDirection.left.rawValue, "à gauche"),
-        BlockOption(TiltDirection.right.rawValue, "à droite"),
-    ]
+    public static var tiltDirectionOptions: [BlockOption] { [
+        BlockOption(TiltDirection.any.rawValue, tr("n'importe où", "anywhere")),
+        BlockOption(TiltDirection.forward.rawValue, tr("vers l'avant", "forward")),
+        BlockOption(TiltDirection.backward.rawValue, tr("vers l'arrière", "backward")),
+        BlockOption(TiltDirection.left.rawValue, tr("à gauche", "left")),
+        BlockOption(TiltDirection.right.rawValue, tr("à droite", "right")),
+    ] }
 
-    public static let tiltAxisOptions = [
-        BlockOption(TiltAxis.x.rawValue, "gauche-droite"),
-        BlockOption(TiltAxis.y.rawValue, "avant-arrière"),
-    ]
+    public static var tiltAxisOptions: [BlockOption] { [
+        BlockOption(TiltAxis.x.rawValue, tr("gauche-droite", "left-right")),
+        BlockOption(TiltAxis.y.rawValue, tr("avant-arrière", "front-back")),
+    ] }
 
     public static let mathOptions = [
         BlockOption("+", "+"), BlockOption("-", "−"), BlockOption("*", "×"),
@@ -210,120 +212,122 @@ public enum BlockCatalog {
         number(key, value, min: -100, max: 100)
     }
 
-    private static let motor = option("port", motorOptions, MotorTarget.a.rawValue)
+    private static var motor: InputSpec { option("port", motorOptions, MotorTarget.a.rawValue) }
     private static let condition = InputSpec(key: "condition", kind: .boolean)
 
-    private static let definitions: [BlockSpec] = [
+    private static var definitions: [BlockSpec] { [
         // Déclencheurs
-        BlockSpec(opcode: .whenStarted, name: "Au démarrage", category: .triggers, shape: .trigger, symbol: "play.fill",
-                  layout: [.text("au démarrage")], inputs: [], branchLabels: []),
-        BlockSpec(opcode: .whenColor, name: "Couleur détectée", category: .triggers, shape: .trigger, symbol: "eyedropper.halffull",
-                  layout: [.text("quand la couleur est"), .input("color")],
+        BlockSpec(opcode: .whenStarted, name: tr("Au démarrage", "When started"), category: .triggers, shape: .trigger, symbol: "play.fill",
+                  layout: [.text(tr("au démarrage", "when started"))], inputs: [], branchLabels: []),
+        BlockSpec(opcode: .whenColor, name: tr("Couleur détectée", "Color seen"), category: .triggers, shape: .trigger, symbol: "eyedropper.halffull",
+                  layout: [.text(tr("quand la couleur est", "when the color is")), .input("color")],
                   inputs: [option("color", detectedColorOptions, DetectedColor.red.rawValue)], branchLabels: []),
-        BlockSpec(opcode: .whenDistanceBelow, name: "Distance inférieure", category: .triggers, shape: .trigger,
-                  symbol: "ruler", layout: [.text("quand la distance <"), .input("distance")],
+        BlockSpec(opcode: .whenDistanceBelow, name: tr("Distance inférieure", "Distance below"), category: .triggers, shape: .trigger,
+                  symbol: "ruler", layout: [.text(tr("quand la distance <", "when distance <")), .input("distance")],
                   inputs: [number("distance", 5, min: 0, max: 10)], branchLabels: []),
-        BlockSpec(opcode: .whenTilted, name: "Hub incliné", category: .triggers, shape: .trigger, symbol: "rotate.3d",
-                  layout: [.text("quand le hub penche"), .input("direction")],
+        BlockSpec(opcode: .whenTilted, name: tr("Hub incliné", "Hub tilted"), category: .triggers, shape: .trigger, symbol: "rotate.3d",
+                  layout: [.text(tr("quand le hub penche", "when the hub tilts")), .input("direction")],
                   inputs: [option("direction", tiltDirectionOptions, TiltDirection.any.rawValue)], branchLabels: []),
-        BlockSpec(opcode: .whenShaken, name: "Hub secoué", category: .triggers, shape: .trigger, symbol: "waveform.path",
-                  layout: [.text("quand le hub est secoué")], inputs: [], branchLabels: []),
-        BlockSpec(opcode: .whenButton, name: "Bouton du hub", category: .triggers, shape: .trigger, symbol: "button.programmable",
-                  layout: [.text("quand le bouton est pressé")], inputs: [], branchLabels: []),
+        BlockSpec(opcode: .whenShaken, name: tr("Hub secoué", "Hub shaken"), category: .triggers, shape: .trigger, symbol: "waveform.path",
+                  layout: [.text(tr("quand le hub est secoué", "when the hub is shaken"))], inputs: [], branchLabels: []),
+        BlockSpec(opcode: .whenButton, name: tr("Bouton du hub", "Hub button"), category: .triggers, shape: .trigger, symbol: "button.programmable",
+                  layout: [.text(tr("quand le bouton est pressé", "when the button is pressed"))], inputs: [], branchLabels: []),
 
         // Actions
-        BlockSpec(opcode: .motorRunForSeconds, name: "Moteur pendant", category: .actions, shape: .statement, symbol: "timer",
-                  layout: [.text("moteur"), .input("port"), .text("vitesse"), .input("speed"), .text("pendant"), .input("seconds"), .text("s")],
+        BlockSpec(opcode: .motorRunForSeconds, name: tr("Moteur pendant", "Motor for a time"), category: .actions, shape: .statement, symbol: "timer",
+                  layout: [.text(tr("moteur", "motor")), .input("port"), .text(tr("vitesse", "speed")), .input("speed"), .text(tr("pendant", "for")), .input("seconds"), .text("s")],
                   inputs: [motor, speed(), number("seconds", 1, min: 0)], branchLabels: []),
-        BlockSpec(opcode: .motorRunForDegrees, name: "Moteur sur un angle", category: .actions, shape: .statement, symbol: "angle",
-                  layout: [.text("moteur"), .input("port"), .text("vitesse"), .input("speed"), .text("sur"), .input("degrees"), .text("°")],
+        BlockSpec(opcode: .motorRunForDegrees, name: tr("Moteur sur un angle", "Motor over an angle"), category: .actions, shape: .statement, symbol: "angle",
+                  layout: [.text(tr("moteur", "motor")), .input("port"), .text(tr("vitesse", "speed")), .input("speed"), .text(tr("sur", "over")), .input("degrees"), .text("°")],
                   inputs: [motor, speed(), number("degrees", 360)], branchLabels: []),
-        BlockSpec(opcode: .motorStart, name: "Démarrer le moteur", category: .actions, shape: .statement, symbol: "gearshape.fill",
-                  layout: [.text("démarrer moteur"), .input("port"), .text("vitesse"), .input("speed")],
+        BlockSpec(opcode: .motorStart, name: tr("Démarrer le moteur", "Start the motor"), category: .actions, shape: .statement, symbol: "gearshape.fill",
+                  layout: [.text(tr("démarrer moteur", "start motor")), .input("port"), .text(tr("vitesse", "speed")), .input("speed")],
                   inputs: [motor, speed()], branchLabels: []),
-        BlockSpec(opcode: .motorStop, name: "Arrêter le moteur", category: .actions, shape: .statement, symbol: "stop.fill",
-                  layout: [.text("arrêter moteur"), .input("port")], inputs: [motor], branchLabels: []),
-        BlockSpec(opcode: .tankRunForSeconds, name: "Rouler pendant", category: .actions, shape: .statement,
+        BlockSpec(opcode: .motorStop, name: tr("Arrêter le moteur", "Stop the motor"), category: .actions, shape: .statement, symbol: "stop.fill",
+                  layout: [.text(tr("arrêter moteur", "stop motor")), .input("port")], inputs: [motor], branchLabels: []),
+        BlockSpec(opcode: .tankRunForSeconds, name: tr("Rouler pendant", "Drive for a time"), category: .actions, shape: .statement,
                   symbol: "arrow.triangle.branch",
-                  layout: [.text("rouler A"), .input("left"), .text("B"), .input("right"), .text("pendant"), .input("seconds"), .text("s")],
+                  layout: [.text(tr("rouler A", "drive A")), .input("left"), .text("B"), .input("right"), .text(tr("pendant", "for")), .input("seconds"), .text("s")],
                   inputs: [speed("left"), speed("right"), number("seconds", 1, min: 0)], branchLabels: []),
-        BlockSpec(opcode: .tankRunForDegrees, name: "Rouler sur un angle", category: .actions, shape: .statement,
+        BlockSpec(opcode: .tankRunForDegrees, name: tr("Rouler sur un angle", "Drive over an angle"), category: .actions, shape: .statement,
                   symbol: "arrow.triangle.turn.up.right.circle",
-                  layout: [.text("rouler A"), .input("left"), .text("B"), .input("right"), .text("sur"), .input("degrees"), .text("°")],
+                  layout: [.text(tr("rouler A", "drive A")), .input("left"), .text("B"), .input("right"), .text(tr("sur", "over")), .input("degrees"), .text("°")],
                   inputs: [speed("left"), speed("right"), number("degrees", 360)], branchLabels: []),
-        BlockSpec(opcode: .resetRotation, name: "Remettre la rotation à zéro", category: .actions, shape: .statement,
-                  symbol: "gobackward", layout: [.text("rotation à zéro, moteur"), .input("port")],
+        BlockSpec(opcode: .resetRotation, name: tr("Remettre la rotation à zéro", "Reset the rotation"), category: .actions, shape: .statement,
+                  symbol: "gobackward", layout: [.text(tr("rotation à zéro, moteur", "reset rotation, motor")), .input("port")],
                   inputs: [motor], branchLabels: []),
-        BlockSpec(opcode: .setLight, name: "Couleur de la lumière", category: .actions, shape: .statement, symbol: "lightbulb.fill",
-                  layout: [.text("lumière"), .input("color")],
+        BlockSpec(opcode: .setLight, name: tr("Couleur de la lumière", "Light color"), category: .actions, shape: .statement, symbol: "lightbulb.fill",
+                  layout: [.text(tr("lumière", "light")), .input("color")],
                   inputs: [option("color", lightColorOptions, LightColor.green.rawValue)], branchLabels: []),
-        BlockSpec(opcode: .playSound, name: "Jouer un son", category: .actions, shape: .statement, symbol: "speaker.wave.2.fill",
-                  layout: [.text("jouer le son"), .input("sound")],
+        BlockSpec(opcode: .playSound, name: tr("Jouer un son", "Play a sound"), category: .actions, shape: .statement, symbol: "speaker.wave.2.fill",
+                  layout: [.text(tr("jouer le son", "play sound")), .input("sound")],
                   inputs: [option("sound", soundOptions, SoundID.beep.rawValue)], branchLabels: []),
 
         // Contrôle
-        BlockSpec(opcode: .wait, name: "Attendre", category: .control, shape: .statement, symbol: "hourglass",
-                  layout: [.text("attendre"), .input("seconds"), .text("s")],
+        BlockSpec(opcode: .wait, name: tr("Attendre", "Wait"), category: .control, shape: .statement, symbol: "hourglass",
+                  layout: [.text(tr("attendre", "wait")), .input("seconds"), .text("s")],
                   inputs: [number("seconds", 1, min: 0)], branchLabels: []),
-        BlockSpec(opcode: .repeatTimes, name: "Répéter", category: .control, shape: .container, symbol: "repeat",
-                  layout: [.text("répéter"), .input("times"), .text("fois")],
+        BlockSpec(opcode: .repeatTimes, name: tr("Répéter", "Repeat"), category: .control, shape: .container, symbol: "repeat",
+                  layout: [.text(tr("répéter", "repeat")), .input("times"), .text(tr("fois", "times"))],
                   inputs: [number("times", 3, min: 0)], branchLabels: [""]),
-        BlockSpec(opcode: .forever, name: "Répéter indéfiniment", category: .control, shape: .container, symbol: "infinity",
-                  layout: [.text("répéter indéfiniment")], inputs: [], branchLabels: [""]),
-        BlockSpec(opcode: .ifElse, name: "Si / sinon", category: .control, shape: .container, symbol: "arrow.triangle.branch",
-                  layout: [.text("si"), .input("condition")], inputs: [condition], branchLabels: ["alors", "sinon"]),
-        BlockSpec(opcode: .waitUntil, name: "Attendre jusqu'à", category: .control, shape: .statement, symbol: "pause.circle",
-                  layout: [.text("attendre jusqu'à"), .input("condition")], inputs: [condition], branchLabels: []),
-        BlockSpec(opcode: .stopProgram, name: "Tout arrêter", category: .control, shape: .statement, symbol: "octagon.fill",
-                  layout: [.text("tout arrêter")], inputs: [], branchLabels: []),
+        BlockSpec(opcode: .forever, name: tr("Répéter indéfiniment", "Repeat forever"), category: .control, shape: .container, symbol: "infinity",
+                  layout: [.text(tr("répéter indéfiniment", "repeat forever"))], inputs: [], branchLabels: [""]),
+        BlockSpec(opcode: .ifElse, name: tr("Si / sinon", "If / else"), category: .control, shape: .container, symbol: "arrow.triangle.branch",
+                  layout: [.text(tr("si", "if")), .input("condition")], inputs: [condition], branchLabels: [tr("alors", "then"), tr("sinon", "else")]),
+        BlockSpec(opcode: .waitUntil, name: tr("Attendre jusqu'à", "Wait until"), category: .control, shape: .statement, symbol: "pause.circle",
+                  layout: [.text(tr("attendre jusqu'à", "wait until")), .input("condition")], inputs: [condition], branchLabels: []),
+        BlockSpec(opcode: .stopProgram, name: tr("Tout arrêter", "Stop everything"), category: .control, shape: .statement, symbol: "octagon.fill",
+                  layout: [.text(tr("tout arrêter", "stop everything"))], inputs: [], branchLabels: []),
 
         // Capteurs
-        BlockSpec(opcode: .colorIs, name: "Couleur vue", category: .sensors, shape: .boolean, symbol: "eyedropper.halffull",
-                  layout: [.text("couleur ="), .input("color")],
+        BlockSpec(opcode: .colorIs, name: tr("Couleur vue", "Color in view"), category: .sensors, shape: .boolean, symbol: "eyedropper.halffull",
+                  layout: [.text(tr("couleur =", "color =")), .input("color")],
                   inputs: [option("color", detectedColorOptions, DetectedColor.red.rawValue)], branchLabels: []),
         BlockSpec(opcode: .distance, name: "Distance", category: .sensors, shape: .number, symbol: "ruler",
                   layout: [.text("distance")], inputs: [], branchLabels: []),
-        BlockSpec(opcode: .tiltAngle, name: "Inclinaison", category: .sensors, shape: .number, symbol: "rotate.3d",
-                  layout: [.text("inclinaison"), .input("axis")],
+        BlockSpec(opcode: .tiltAngle, name: tr("Inclinaison", "Tilt"), category: .sensors, shape: .number, symbol: "rotate.3d",
+                  layout: [.text(tr("inclinaison", "tilt")), .input("axis")],
                   inputs: [option("axis", tiltAxisOptions, TiltAxis.x.rawValue)], branchLabels: []),
-        BlockSpec(opcode: .isTilted, name: "Hub penché", category: .sensors, shape: .boolean, symbol: "rotate.3d",
-                  layout: [.text("hub penché"), .input("direction")],
+        BlockSpec(opcode: .isTilted, name: tr("Hub penché", "Hub leaning"), category: .sensors, shape: .boolean, symbol: "rotate.3d",
+                  layout: [.text(tr("hub penché", "hub tilted")), .input("direction")],
                   inputs: [option("direction", tiltDirectionOptions, TiltDirection.any.rawValue)], branchLabels: []),
-        BlockSpec(opcode: .isButtonPressed, name: "Bouton pressé", category: .sensors, shape: .boolean,
-                  symbol: "button.programmable", layout: [.text("bouton pressé")], inputs: [], branchLabels: []),
-        BlockSpec(opcode: .motorRotation, name: "Rotation du moteur", category: .sensors, shape: .number, symbol: "gearshape.2",
-                  layout: [.text("rotation moteur"), .input("port")], inputs: [motor], branchLabels: []),
+        BlockSpec(opcode: .isButtonPressed, name: tr("Bouton pressé", "Button pressed"), category: .sensors, shape: .boolean,
+                  symbol: "button.programmable", layout: [.text(tr("bouton pressé", "button pressed"))], inputs: [], branchLabels: []),
+        BlockSpec(opcode: .motorRotation, name: tr("Rotation du moteur", "Motor rotation"), category: .sensors, shape: .number, symbol: "gearshape.2",
+                  layout: [.text(tr("rotation moteur", "rotation of motor")), .input("port")], inputs: [motor], branchLabels: []),
 
         // Données
-        BlockSpec(opcode: .setVariable, name: "Donner une valeur", category: .data, shape: .statement, symbol: "equal.square",
-                  layout: [.text("mettre"), .input("name"), .text("à"), .input("value")],
+        BlockSpec(opcode: .setVariable, name: tr("Donner une valeur", "Set a value"), category: .data, shape: .statement, symbol: "equal.square",
+                  layout: [.text(tr("mettre", "set")), .input("name"), .text(tr("à", "to")), .input("value")],
                   inputs: [InputSpec(key: "name", kind: .variable), number("value", 0)], branchLabels: []),
-        BlockSpec(opcode: .changeVariable, name: "Ajouter à une variable", category: .data, shape: .statement,
-                  symbol: "plus.square", layout: [.text("ajouter"), .input("value"), .text("à"), .input("name")],
+        BlockSpec(opcode: .changeVariable, name: tr("Ajouter à une variable", "Add to a variable"), category: .data, shape: .statement,
+                  symbol: "plus.square", layout: [.text(tr("ajouter", "add")), .input("value"), .text(tr("à", "to")), .input("name")],
                   inputs: [number("value", 1), InputSpec(key: "name", kind: .variable)], branchLabels: []),
         BlockSpec(opcode: .variableValue, name: "Variable", category: .data, shape: .number, symbol: "shippingbox",
                   layout: [.input("name")], inputs: [InputSpec(key: "name", kind: .variable)], branchLabels: []),
-        BlockSpec(opcode: .math, name: "Calcul", category: .data, shape: .number, symbol: "plus.forwardslash.minus",
+        BlockSpec(opcode: .math, name: tr("Calcul", "Calculation"), category: .data, shape: .number, symbol: "plus.forwardslash.minus",
                   layout: [.input("a"), .input("op"), .input("b")],
                   inputs: [number("a", 1), option("op", mathOptions, "+"), number("b", 1)], branchLabels: []),
-        BlockSpec(opcode: .random, name: "Nombre au hasard", category: .data, shape: .number, symbol: "dice",
-                  layout: [.text("hasard entre"), .input("from"), .text("et"), .input("to")],
+        BlockSpec(opcode: .random, name: tr("Nombre au hasard", "Random number"), category: .data, shape: .number, symbol: "dice",
+                  layout: [.text(tr("hasard entre", "random between")), .input("from"), .text(tr("et", "and")), .input("to")],
                   inputs: [number("from", 1), number("to", 10)], branchLabels: []),
-        BlockSpec(opcode: .compare, name: "Comparaison", category: .data, shape: .boolean, symbol: "lessthan",
+        BlockSpec(opcode: .compare, name: tr("Comparaison", "Comparison"), category: .data, shape: .boolean, symbol: "lessthan",
                   layout: [.input("a"), .input("op"), .input("b")],
                   inputs: [number("a", 0), option("op", compareOptions, "<"), number("b", 5)], branchLabels: []),
-        BlockSpec(opcode: .and, name: "Et", category: .data, shape: .boolean, symbol: "square.on.square",
-                  layout: [.input("a"), .text("et"), .input("b")],
+        BlockSpec(opcode: .and, name: tr("Et", "And"), category: .data, shape: .boolean, symbol: "square.on.square",
+                  layout: [.input("a"), .text(tr("et", "and")), .input("b")],
                   inputs: [InputSpec(key: "a", kind: .boolean), InputSpec(key: "b", kind: .boolean)], branchLabels: []),
-        BlockSpec(opcode: .or, name: "Ou", category: .data, shape: .boolean, symbol: "square.split.2x1",
-                  layout: [.input("a"), .text("ou"), .input("b")],
+        BlockSpec(opcode: .or, name: tr("Ou", "Or"), category: .data, shape: .boolean, symbol: "square.split.2x1",
+                  layout: [.input("a"), .text(tr("ou", "or")), .input("b")],
                   inputs: [InputSpec(key: "a", kind: .boolean), InputSpec(key: "b", kind: .boolean)], branchLabels: []),
-        BlockSpec(opcode: .not, name: "Non", category: .data, shape: .boolean, symbol: "exclamationmark.square",
-                  layout: [.text("non"), .input("a")], inputs: [InputSpec(key: "a", kind: .boolean)], branchLabels: []),
-    ]
+        BlockSpec(opcode: .not, name: tr("Non", "Not"), category: .data, shape: .boolean, symbol: "exclamationmark.square",
+                  layout: [.text(tr("non", "not")), .input("a")], inputs: [InputSpec(key: "a", kind: .boolean)], branchLabels: []),
+    ] }
 
     private static let ordered: [Opcode] = definitions.map(\.opcode)
 
-    private static let specs: [Opcode: BlockSpec] = Dictionary(
-        definitions.map { ($0.opcode, $0) }, uniquingKeysWith: { first, _ in first })
+    private static let cached = PerLanguage<[Opcode: BlockSpec]> {
+        Dictionary(definitions.map { ($0.opcode, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+    private static var specs: [Opcode: BlockSpec] { cached.value }
 }

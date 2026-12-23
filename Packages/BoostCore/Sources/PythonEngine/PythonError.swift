@@ -1,4 +1,5 @@
 import Foundation
+import Localization
 
 /// Erreur de lecture ou d'exécution, avec un message pour débutants.
 public struct PythonError: Error, Equatable, LocalizedError, Sendable {
@@ -12,7 +13,7 @@ public struct PythonError: Error, Equatable, LocalizedError, Sendable {
     }
 
     public var errorDescription: String? {
-        line.map { "Ligne \($0) : \(message)" } ?? message
+        line.map { tr("Ligne \($0) : \(message)", "Line \($0): \(message)") } ?? message
     }
 }
 
@@ -30,7 +31,7 @@ enum Suggestion {
             .map { ($0, distance(target, Array(fold($0)))) }
             .min { ($0.1, $0.0) < ($1.1, $1.0) }
         guard let best, best.1 <= limit else { return "" }
-        return " Tu voulais dire « \(best.0) » ?"
+        return tr(" Tu voulais dire « \(best.0) » ?", " Did you mean “\(best.0)”?")
     }
 
     /// Distance d'édition entre deux mots.

@@ -25,6 +25,7 @@ import fr.blockwork.hub.HubState
 import fr.blockwork.hub.Injection
 import fr.blockwork.hub.SimulatedTransport
 import fr.blockwork.hub.TransportState
+import fr.blockwork.i18n.tr
 import fr.blockwork.python.PythonRunner
 import fr.blockwork.python.PythonState
 import java.io.File
@@ -38,7 +39,11 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class HubMode(val title: String) { REAL("Hub réel"), SIMULATED("Simulation") }
+enum class HubMode {
+    REAL, SIMULATED;
+
+    val title get() = if (this == REAL) tr("Hub réel", "Real hub") else "Simulation"
+}
 
 /** Tentative en cours dans un niveau du mode Aventures. */
 sealed interface MissionStatus {
@@ -106,12 +111,12 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     }
 
     val connectionText get() = when (val connection = hub.connection) {
-        TransportState.Idle -> "Non connecté"
+        TransportState.Idle -> tr("Non connecté", "Not connected")
         is TransportState.Unavailable -> connection.reason
-        TransportState.Scanning -> "Recherche du hub…"
-        TransportState.Connecting -> "Connexion…"
-        is TransportState.Connected -> connection.name
-        TransportState.Reconnecting -> "Reconnexion…"
+        TransportState.Scanning -> tr("Recherche du hub…", "Looking for the hub…")
+        TransportState.Connecting -> tr("Connexion…", "Connecting…")
+        is TransportState.Connected -> if (mode == HubMode.SIMULATED) tr("Hub simulé", "Simulated hub") else connection.name
+        TransportState.Reconnecting -> tr("Reconnexion…", "Reconnecting…")
     }
 
     // MARK: Exécution

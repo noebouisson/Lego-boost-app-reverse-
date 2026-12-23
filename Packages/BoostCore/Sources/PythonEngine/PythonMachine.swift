@@ -1,5 +1,6 @@
 import BlockEngine
 import Foundation
+import Localization
 
 /// Exécute un programme en parcourant son arbre. Utilisée par une seule tâche à la fois.
 final class PythonMachine {
@@ -73,9 +74,9 @@ final class PythonMachine {
         case .expression(let expression):
             switch try await evaluate(expression, scope) {
             case .method(_, let name), .builtin(let name):
-                throw PythonError("ajoute des parenthèses pour lancer « \(name)() ».")
+                throw PythonError(tr("ajoute des parenthèses pour lancer « \(name)() ».", "add brackets to run “\(name)()”."))
             case .function(let definition):
-                throw PythonError("ajoute des parenthèses pour lancer « \(definition.name)() ».")
+                throw PythonError(tr("ajoute des parenthèses pour lancer « \(definition.name)() ».", "add brackets to run “\(definition.name)()”."))
             default:
                 return .normal
             }
@@ -145,9 +146,9 @@ final class PythonMachine {
             return text.index(text.startIndex, offsetBy: index, limitedBy: text.endIndex)
                 .flatMap { $0 < text.endIndex ? .string(String(text[$0])) : nil }
         case .int:
-            throw PythonError("on ne peut pas répéter un nombre. Écris range(…) autour.")
+            throw PythonError(tr("on ne peut pas répéter un nombre. Écris range(…) autour.", "you can't loop over a number. Write range(…) around it."))
         default:
-            throw PythonError("on ne peut pas parcourir \(value.typeName).")
+            throw PythonError(tr("on ne peut pas parcourir \(value.typeName).", "you can't loop over \(value.typeName)."))
         }
     }
 
@@ -155,7 +156,7 @@ final class PythonMachine {
 
     private func store(_ value: PyValue, as name: String, _ scope: Scope) throws {
         if name == PythonLibrary.robotName {
-            throw PythonError("« robot » est déjà pris, choisis un autre nom.")
+            throw PythonError(tr("« robot » est déjà pris, choisis un autre nom.", "“robot” is already taken, choose another name."))
         }
         if let definition = scope.definition, definition.locals.contains(name) {
             scope.values[name] = value
@@ -168,20 +169,20 @@ final class PythonMachine {
         if let definition = scope.definition, definition.locals.contains(name) {
             if let value = scope.values[name] { return value }
             if globals.values[name] != nil {
-                throw PythonError("pour changer « \(name) » dans la fonction, ajoute « global \(name) » au début.")
+                throw PythonError(tr("pour changer « \(name) » dans la fonction, ajoute « global \(name) » au début.", "to change “\(name)” in the function, add “global \(name)” at the start."))
             }
-            throw PythonError("« \(name) » n'a pas encore de valeur.")
+            throw PythonError(tr("« \(name) » n'a pas encore de valeur.", "“\(name)” has no value yet."))
         }
         if let value = globals.values[name] { return value }
         if name == PythonLibrary.robotName { return .robot }
         if PythonLibrary.functions.contains(name) { return .builtin(name) }
-        if name == "input" { throw PythonError("« input » n'existe pas ici. Utilise le bouton du robot.") }
-        if PythonLibrary.robotMethods[name] != nil {
-            throw PythonError("écris « robot.\(name) » pour parler au robot.")
+        if name == "input" { throw PythonError(tr("« input » n'existe pas ici. Utilise le bouton du robot.", "“input” does not exist here. Use the robot's button.")) }
+        if PythonLibrary.command(name) != nil {
+            throw PythonError(tr("écris « robot.\(name) » pour parler au robot.", "write “robot.\(name)” to talk to the robot."))
         }
         let known = Array(globals.values.keys) + Array(scope.values.keys) + PythonLibrary.functions
             + [PythonLibrary.robotName, "True", "False", "None"]
-        throw PythonError("je ne connais pas « \(name) »." + Suggestion.hint(for: name, among: known))
+        throw PythonError(tr("je ne connais pas « \(name) ».", "I don't know “\(name)”.") + Suggestion.hint(for: name, among: known))
     }
 
     private func assign(_ value: PyValue, to target: Expression, _ scope: Scope) async throws {
@@ -191,17 +192,17 @@ final class PythonMachine {
         case .tuple(let targets):
             let items = try Self.items(of: value)
             guard items.count == targets.count else {
-                throw PythonError("il y a \(targets.count) variables mais \(items.count) valeurs.")
+                throw PythonError(tr("il y a \(targets.count) variables mais \(items.count) valeurs.", "there are \(targets.count) variables but \(items.count) values."))
             }
             for (target, item) in zip(targets, items) { try await assign(item, to: target, scope) }
         case .index(let container, let index):
             guard case .list(let list) = try await evaluate(container, scope) else {
-                throw PythonError("on ne peut changer une case que dans une liste.")
+                throw PythonError(tr("on ne peut changer une case que dans une liste.", "you can only change a position in a list."))
             }
             let position = try Self.position(try await evaluate(index, scope), count: list.items.count)
             try list.set(value, at: position)
         default:
-            throw PythonError("on ne peut donner une valeur qu'à une variable.")
+            throw PythonError(tr("on ne peut donner une valeur qu'à une variable.", "you can only give a value to a variable."))
         }
     }
 
@@ -210,16 +211,17 @@ final class PythonMachine {
         case .list(let sequence), .tuple(let sequence): return sequence.items
         case .string(let text): return text.map { .string(String($0)) }
         case .range(let range):
-            guard range.count <= PySequence.maximumCount else { throw PythonError("la liste est trop longue.") }
+            guard range.count <= PySequence.maximumCount else { throw PythonError(tr("la liste est trop longue.", "the list is too long.")) }
             return (0..<range.count).map { .int(range.value(at: $0)) }
-        default: throw PythonError("il faut une liste, pas \(value.typeName).")
+        default: throw PythonError(tr("il faut une liste, pas \(value.typeName).", "this needs a list, not \(value.typeName)."))
         }
     }
 
     private static func position(_ value: PyValue, count: Int) throws -> Int {
-        guard let index = value.integer else { throw PythonError("le numéro de case doit être un nombre entier.") }
+        guard let index = value.integer else { throw PythonError(tr("le numéro de case doit être un nombre entier.", "the position must be a whole number.")) }
         guard index >= -count, index < count else {
-            throw PythonError("la case \(index) n'existe pas : il y a \(count) élément\(count > 1 ? "s" : ""), et on compte à partir de 0.")
+            throw PythonError(tr("la case \(index) n'existe pas : il y a \(plural(count, "élément")), et on compte à partir de 0.",
+                                 "position \(index) does not exist: there are \(plural(count, "item")), and we count from 0."))
         }
         return index < 0 ? index + count : index
     }
@@ -239,7 +241,7 @@ final class PythonMachine {
                     let value = try await evaluate(expression, scope)
                     if let decimals {
                         guard let number = value.double else {
-                            throw PythonError("ce format ne marche qu'avec un nombre, pas \(value.typeName).")
+                            throw PythonError(tr("ce format ne marche qu'avec un nombre, pas \(value.typeName).", "this format only works with a number, not \(value.typeName)."))
                         }
                         text += String(format: "%.\(decimals)f", number)
                     } else {
@@ -247,7 +249,7 @@ final class PythonMachine {
                     }
                 }
             }
-            guard text.utf8.count <= PyValue.maximumText else { throw PythonError("le texte est trop long.") }
+            guard text.utf8.count <= PyValue.maximumText else { throw PythonError(tr("le texte est trop long.", "the text is too long.")) }
             return .string(text)
         case .list(let items): return .list(try PySequence(try await evaluate(items, scope)))
         case .tuple(let items): return .tuple(try PySequence(try await evaluate(items, scope)))
@@ -311,7 +313,7 @@ final class PythonMachine {
     private func bound(_ expression: Expression?, _ defaultValue: Int, _ count: Int, _ scope: Scope) async throws -> Int {
         guard let expression else { return defaultValue }
         guard let value = try await evaluate(expression, scope).integer else {
-            throw PythonError("le numéro de case doit être un nombre entier.")
+            throw PythonError(tr("le numéro de case doit être un nombre entier.", "the position must be a whole number."))
         }
         return value < 0 ? max(0, count + max(value, -count)) : min(value, count)
     }
@@ -319,14 +321,18 @@ final class PythonMachine {
     private func attribute(_ name: String, of value: PyValue) throws -> PyValue {
         let known: [String]
         switch value {
-        case .robot: known = Array(PythonLibrary.robotMethods.keys)
+        case .robot:
+            guard PythonLibrary.command(name) != nil else {
+                throw PythonError(tr("« \(name) » n'existe pas pour \(value.typeName).", "“\(name)” does not exist for \(value.typeName).")
+                                  + PythonLibrary.commandHint(for: name))
+            }
+            return .method(value, name)
         case .list: known = PythonLibrary.listMethods
         case .string: known = PythonLibrary.textMethods
         default: known = []
         }
         guard known.contains(name) else {
-            let subject = known.isEmpty || value.typeName != "le robot" ? value.typeName : "le robot"
-            throw PythonError("« \(name) » n'existe pas pour \(subject)." + Suggestion.hint(for: name, among: known))
+            throw PythonError(tr("« \(name) » n'existe pas pour \(value.typeName).", "“\(name)” does not exist for \(value.typeName).") + Suggestion.hint(for: name, among: known))
         }
         return .method(value, name)
     }
@@ -338,20 +344,23 @@ final class PythonMachine {
         case .function(let definition):
             return try await call(definition, arguments, named)
         case .method(.robot, let name):
-            let parameters = PythonLibrary.robotMethods[name] ?? []
-            let values = try Self.bind(name, parameters, arguments, named)
+            let command = PythonLibrary.command(name) ?? name
+            let parameters = (PythonLibrary.robotMethods[command] ?? []).map(PythonLibrary.shownParameter)
+            let known = named.map { (name: PythonLibrary.shownParameter(PythonLibrary.frenchParameter($0.name)), value: $0.value) }
+            let bound = try Self.bind(name, parameters, arguments, known)
+            let values = Dictionary(uniqueKeysWithValues: bound.map { (PythonLibrary.frenchParameter($0.key), $0.value) })
             onWait()
-            let result = try await robot.call(name, values)
+            let result = try await robot.call(command, writtenAs: name, values)
             sliceStart = ProcessInfo.processInfo.systemUptime
             return result
         case .method(let value, let name):
-            guard named.isEmpty else { throw PythonError("« \(name) » n'accepte pas de valeur avec un nom.") }
+            guard named.isEmpty else { throw PythonError(tr("« \(name) » n'accepte pas de valeur avec un nom.", "“\(name)” does not accept a value with a name.")) }
             return try Methods.call(name, on: value, arguments)
         case .builtin(let name):
-            guard named.isEmpty else { throw PythonError("« \(name) » n'accepte pas de valeur avec un nom.") }
+            guard named.isEmpty else { throw PythonError(tr("« \(name) » n'accepte pas de valeur avec un nom.", "“\(name)” does not accept a value with a name.")) }
             return try await builtin(name, arguments)
         default:
-            throw PythonError("\(callee.typeName) n'est pas une fonction : enlève les parenthèses.")
+            throw PythonError(tr("\(callee.typeName) n'est pas une fonction : enlève les parenthèses.", "\(callee.typeName) is not a function: remove the brackets."))
         }
     }
 
@@ -359,15 +368,15 @@ final class PythonMachine {
     private static func bind(_ function: String, _ parameters: [String], _ arguments: [PyValue],
                              _ named: [(name: String, value: PyValue)]) throws -> [String: PyValue] {
         guard arguments.count <= parameters.count else {
-            let limit = parameters.isEmpty ? "aucune valeur" : "au plus \(parameters.count) valeur\(parameters.count > 1 ? "s" : "")"
-            throw PythonError("« \(function) » accepte \(limit), et tu en donnes \(arguments.count).")
+            let limit = parameters.isEmpty ? tr("aucune valeur", "no value") : tr("au plus \(plural(parameters.count, "valeur"))", "at most \(plural(parameters.count, "value"))")
+            throw PythonError(tr("« \(function) » accepte \(limit), et tu en donnes \(arguments.count).", "“\(function)” accepts \(limit), and you give \(arguments.count)."))
         }
         var values = Dictionary(uniqueKeysWithValues: zip(parameters, arguments))
         for (name, value) in named {
             guard parameters.contains(name) else {
-                throw PythonError("« \(function) » n'a pas de valeur « \(name) »." + Suggestion.hint(for: name, among: parameters))
+                throw PythonError(tr("« \(function) » n'a pas de valeur « \(name) ».", "“\(function)” has no value called “\(name)”.") + Suggestion.hint(for: name, among: parameters))
             }
-            guard values[name] == nil else { throw PythonError("« \(name) » est donné deux fois.") }
+            guard values[name] == nil else { throw PythonError(tr("« \(name) » est donné deux fois.", "“\(name)” is given twice.")) }
             values[name] = value
         }
         return values
@@ -377,7 +386,7 @@ final class PythonMachine {
                       _ named: [(name: String, value: PyValue)]) async throws -> PyValue {
         let callLine = line
         guard calls < Self.maximumCalls else {
-            throw PythonError("la fonction « \(definition.name) » s'appelle elle-même sans fin.")
+            throw PythonError(tr("la fonction « \(definition.name) » s'appelle elle-même sans fin.", "the function “\(definition.name)” calls itself forever."))
         }
         calls += 1
         defer { calls -= 1 }
@@ -385,7 +394,7 @@ final class PythonMachine {
         scope.values = try Self.bind(definition.name, definition.parameters.map(\.name), arguments, named)
         for parameter in definition.parameters where scope.values[parameter.name] == nil {
             guard let defaultValue = parameter.defaultValue else {
-                throw PythonError("il manque la valeur « \(parameter.name) » pour « \(definition.name) ».")
+                throw PythonError(tr("il manque la valeur « \(parameter.name) » pour « \(definition.name) ».", "the value “\(parameter.name)” is missing for “\(definition.name)”."))
             }
             scope.values[parameter.name] = try await evaluate(defaultValue, globals)
         }
@@ -400,11 +409,11 @@ final class PythonMachine {
         case "print":
             onPrint(String(arguments.map(\.text).joined(separator: " ").prefix(2000)))
             return .none
-        case "attendre":
+        case "attendre", "wait":
             guard arguments.count == 1, let seconds = arguments[0].double else {
-                throw PythonError("donne la durée en secondes. Exemple : attendre(1)")
+                throw PythonError(tr("donne la durée en secondes. Exemple : attendre(1)", "give the duration in seconds. Example: wait(1)"))
             }
-            guard seconds >= 0 else { throw PythonError("la durée ne peut pas être négative.") }
+            guard seconds >= 0 else { throw PythonError(tr("la durée ne peut pas être négative.", "the duration can't be negative.")) }
             onWait()
             try await Task.sleep(nanoseconds: UInt64(min(seconds, 86_400) * 1_000_000_000))
             sliceStart = ProcessInfo.processInfo.systemUptime

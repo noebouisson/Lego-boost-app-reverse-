@@ -161,7 +161,10 @@ dp = density / 160 * (0.8 if is_phone else 1)
 
 shell(f"am force-stop {APP}; pm clear {APP}; logcat -c; settings put secure show_ime_with_hard_keyboard 1")
 shell(f"am start -W -n {APP}/{APP}.ui.MainActivity")
-find("^Nouveau projet$", wait=60)
+# L'émulateur est en anglais : au premier lancement, l'app aussi.
+find("^New project$", wait=60)
+tap("^Français$")
+find("^Nouveau projet$")
 shot("accueil")
 
 if mode == "complet":
@@ -240,8 +243,47 @@ def python_level():
     shot("carte-python")
 
 
+def english():
+    """Tout en anglais : le programme écrit en français marche encore, et un niveau se gagne en anglais."""
+    tap("^English$")
+    find("^Adventures$")
+    find("^Simulated hub$")
+    tap("^Level 1, Hello robot$")
+    find("^Output$")
+    check("robot.avance(1)" in " ".join(n[0] for n in nodes()), "le code français est gardé")
+    tap("^Run$")
+    find("^Mission complete!$")
+    shot("victoire-anglais")
+    tap("^Next$")
+    find("^2. Green light$")
+    tap("^Python code$")
+    type_code('robot.forward(2)\nrobot.light("green")')
+    if not any(n[0] == "Run" for n in nodes()):
+        shell("input keyevent 4")
+        time.sleep(1)
+    shot("python-anglais")
+    tap("^Run$")
+    find("^Mission complete!$")
+    tap("^Map$")
+    find("^6 / 60$")
+    tap("^Blocks$")
+    tap("^Level 1, Let's go!$")
+    tap("^Actions$")
+    shot("blocs-anglais")
+    tap("^Back$")
+    tap("^My projects$")
+    find("^New project$")
+    shot("accueil-anglais")
+    # La langue choisie reste au lancement suivant.
+    tap("^Français$")
+    find("^Nouveau projet$")
+    shell(f"am force-stop {APP}; am start -W -n {APP}/{APP}.ui.MainActivity")
+    find("^Nouveau projet$", wait=60)
+
+
 tap("^Mes projets$")
 python_project()
 python_level()
+english()
 check(shell(f"pidof {APP}").strip() != "", "l'app est toujours en vie")
 check("FATAL EXCEPTION" not in shell("logcat -d -s AndroidRuntime:E"), "aucun plantage")

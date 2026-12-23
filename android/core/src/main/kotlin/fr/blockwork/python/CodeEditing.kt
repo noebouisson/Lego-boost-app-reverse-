@@ -1,5 +1,8 @@
 package fr.blockwork.python
 
+import fr.blockwork.i18n.perLanguage
+import fr.blockwork.i18n.tr
+
 /** Morceau de code à insérer d'un toucher. « | » marque la place du curseur. */
 data class CodeSnippet(
     val label: String,
@@ -11,14 +14,14 @@ data class CodeSnippet(
         private fun line(label: String, code: String) = CodeSnippet(label, code, true)
         private fun value(label: String, code: String) = CodeSnippet(label, code, false)
 
-        val all = listOf(
-            line("avance", "robot.avance(1|)"),
-            line("recule", "robot.recule(1|)"),
-            line("tourne", "robot.tourne(1|)"),
-            line("lumière", "robot.lumiere(\"vert|\")"),
-            line("son", "robot.son(\"bip|\")"),
-            line("attendre", "attendre(1|)"),
-            line("démarre", "robot.demarre()|"),
+        val all by perLanguage { listOf(
+            line(tr("avance", "forward"), tr("robot.avance(1|)", "robot.forward(1|)")),
+            line(tr("recule", "backward"), tr("robot.recule(1|)", "robot.backward(1|)")),
+            line(tr("tourne", "turn"), tr("robot.tourne(1|)", "robot.turn(1|)")),
+            line(tr("lumière", "light"), tr("robot.lumiere(\"vert|\")", "robot.light(\"green|\")")),
+            line(tr("son", "sound"), tr("robot.son(\"bip|\")", "robot.sound(\"beep|\")")),
+            line(tr("attendre", "wait"), tr("attendre(1|)", "wait(1|)")),
+            line(tr("démarre", "start"), tr("robot.demarre()|", "robot.start()|")),
             line("stop", "robot.stop()|"),
             line("for", "for i in range(3|):\n    "),
             line("while", "while |:\n    "),
@@ -26,15 +29,15 @@ data class CodeSnippet(
             line("else", "else:\n    |"),
             line("def", "def |():\n    "),
             value("distance", "robot.distance()|"),
-            value("couleur", "robot.couleur()|"),
-            value("bouton", "robot.bouton()|"),
-            value("secoué", "robot.secoue()|"),
+            value(tr("couleur", "color"), tr("robot.couleur()|", "robot.color()|")),
+            value(tr("bouton", "button"), tr("robot.bouton()|", "robot.button()|")),
+            value(tr("secoué", "shaken"), tr("robot.secoue()|", "robot.shaken()|")),
             value("==", " == |"),
             value("<", " < |"),
             value("not", "not |"),
             value("and", " and |"),
             line("print", "print(|)"),
-        )
+        ) }
     }
 }
 
@@ -120,7 +123,7 @@ object CodeEditing {
                 isWord(c) -> {
                     while (isWord(text.getOrNull(index))) index++
                     val word = text.substring(start, index)
-                    val isRobotCommand = text.getOrNull(start - 1) == '.' && word in PythonLibrary.robotMethods
+                    val isRobotCommand = text.getOrNull(start - 1) == '.' && PythonLibrary.command(word) != null
                     if (word in Keywords.supported) Highlight.KEYWORD
                     else if (word == PythonLibrary.ROBOT || word in PythonLibrary.functions || isRobotCommand) Highlight.BUILTIN
                     else null

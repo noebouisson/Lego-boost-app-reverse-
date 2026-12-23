@@ -1,4 +1,5 @@
 import Foundation
+import Localization
 
 /// Construit l'arbre du programme à partir des mots.
 struct Parser {
@@ -41,28 +42,28 @@ struct Parser {
         depth += 1
         defer { depth -= 1 }
         guard depth <= Self.maximumDepth else {
-            throw PythonError("trop de choses imbriquées. Découpe en plusieurs lignes.", line: line)
+            throw PythonError(tr("trop de choses imbriquées. Découpe en plusieurs lignes.", "too many things inside each other. Split it into several lines."), line: line)
         }
         return try body(&self)
     }
 
     private func describe(_ token: Token) -> String {
         switch token {
-        case .name(let text), .keyword(let text), .op(let text): return "« \(text) »"
-        case .int(let value): return "« \(value) »"
-        case .float(let value): return "« \(value) »"
-        case .string(let text), .formatted(let text): return "« \"\(text)\" »"
-        case .newline, .end: return "la fin de la ligne"
-        case .indent, .dedent: return "un décalage"
+        case .name(let text), .keyword(let text), .op(let text): return tr("« \(text) »", "“\(text)”")
+        case .int(let value): return tr("« \(value) »", "“\(value)”")
+        case .float(let value): return tr("« \(value) »", "“\(value)”")
+        case .string(let text), .formatted(let text): return tr("« \"\(text)\" »", "“\"\(text)\"”")
+        case .newline, .end: return tr("la fin de la ligne", "the end of the line")
+        case .indent, .dedent: return tr("un décalage", "an indentation")
         }
     }
 
     private mutating func name(after what: String) throws -> String {
         guard case .name(let name) = token else {
             if case .keyword(let word) = token {
-                throw PythonError("« \(word) » est un mot réservé, choisis un autre nom.", line: line)
+                throw PythonError(tr("« \(word) » est un mot réservé, choisis un autre nom.", "“\(word)” is a reserved word, choose another name."), line: line)
             }
-            throw PythonError("il manque un nom après « \(what) ».", line: previousLine)
+            throw PythonError(tr("il manque un nom après « \(what) ».", "a name is missing after “\(what)”."), line: previousLine)
         }
         advance()
         return name
@@ -74,7 +75,7 @@ struct Parser {
         let start = line
         switch token {
         case .indent:
-            throw PythonError("cette ligne est trop décalée vers la droite.", line: start)
+            throw PythonError(tr("cette ligne est trop décalée vers la droite.", "this line is indented too far to the right."), line: start)
         case .keyword("if"):
             return Statement(line: start, kind: try conditional())
         case .keyword("while"):
@@ -85,14 +86,14 @@ struct Parser {
             advance()
             let target = try loopTarget()
             guard accept(.keyword("in")) else {
-                throw PythonError("il manque « in ». Exemple : for i in range(3):", line: previousLine)
+                throw PythonError(tr("il manque « in ». Exemple : for i in range(3):", "“in” is missing. Example: for i in range(3):"), line: previousLine)
             }
             let items = try expressionList()
             return Statement(line: start, kind: .forLoop(target: target, items, try loopBody(after: "for")))
         case .keyword("def"):
             return Statement(line: start, kind: try function())
         case .keyword("elif"), .keyword("else"):
-            throw PythonError("ce \(describe(token)) n'a pas de « if » juste au-dessus, au même niveau.", line: start)
+            throw PythonError(tr("ce \(describe(token)) n'a pas de « if » juste au-dessus, au même niveau.", "this \(describe(token)) has no “if” just above, at the same level."), line: start)
         default:
             let kind = try simpleStatement()
             try endOfLine()
@@ -103,11 +104,11 @@ struct Parser {
     private mutating func endOfLine() throws {
         if accept(.newline) { return }
         if case .keyword(let word) = token, ["for", "while", "if", "def"].contains(word) {
-            throw PythonError("« \(word) » doit commencer une nouvelle ligne.", line: line)
+            throw PythonError(tr("« \(word) » doit commencer une nouvelle ligne.", "“\(word)” must start a new line."), line: line)
         }
-        if token == .op("=") { throw PythonError("on ne peut donner une valeur qu'à une variable.", line: line) }
-        if token == .op(":") { throw PythonError("ce « : » n'a rien à faire ici.", line: line) }
-        throw PythonError("je ne comprends pas \(describe(token)) à cet endroit.", line: line)
+        if token == .op("=") { throw PythonError(tr("on ne peut donner une valeur qu'à une variable.", "you can only give a value to a variable."), line: line) }
+        if token == .op(":") { throw PythonError(tr("ce « : » n'a rien à faire ici.", "this “:” does not belong here."), line: line) }
+        throw PythonError(tr("je ne comprends pas \(describe(token)) à cet endroit.", "I don't understand \(describe(token)) here."), line: line)
     }
 
     private mutating func simpleStatement() throws -> Statement.Kind {
@@ -117,14 +118,14 @@ struct Parser {
             return .pass
         case .keyword("break"), .keyword("continue"):
             guard loopDepth > 0 else {
-                throw PythonError("\(describe(token)) ne marche que dans une boucle.", line: line)
+                throw PythonError(tr("\(describe(token)) ne marche que dans une boucle.", "\(describe(token)) only works inside a loop."), line: line)
             }
             let isBreak = token == .keyword("break")
             advance()
             return isBreak ? .breakLoop : .continueLoop
         case .keyword("return"):
             guard functionDepth > 0 else {
-                throw PythonError("« return » ne marche que dans une fonction.", line: line)
+                throw PythonError(tr("« return » ne marche que dans une fonction.", "“return” only works inside a function."), line: line)
             }
             advance()
             return .returnValue(token == .newline ? nil : try expressionList())
@@ -145,7 +146,7 @@ struct Parser {
         }
         if case .op(let symbol) = token, symbol.count >= 2, symbol.hasSuffix("="),
            !["==", "!=", "<=", ">="].contains(symbol) {
-            if case .tuple = target { throw PythonError("« \(symbol) » ne marche qu'avec une seule variable.", line: line) }
+            if case .tuple = target { throw PythonError(tr("« \(symbol) » ne marche qu'avec une seule variable.", "“\(symbol)” only works with a single variable."), line: line) }
             try checkTarget(target)
             advance()
             return .augmented(target: target, op: String(symbol.dropLast()), value: try expressionList())
@@ -157,14 +158,14 @@ struct Parser {
         switch target {
         case .name, .index: return
         case .tuple(let items): try items.forEach(checkTarget)
-        default: throw PythonError("on ne peut donner une valeur qu'à une variable.", line: line)
+        default: throw PythonError(tr("on ne peut donner une valeur qu'à une variable.", "you can only give a value to a variable."), line: line)
         }
     }
 
     private mutating func condition() throws -> Expression {
         let result = try expression()
         if token == .op("=") {
-            throw PythonError("pour comparer, écris « == » (deux fois égal).", line: line)
+            throw PythonError(tr("pour comparer, écris « == » (deux fois égal).", "to compare, write “==” (two equal signs)."), line: line)
         }
         return result
     }
@@ -179,7 +180,7 @@ struct Parser {
         } while token == .keyword("elif")
         guard accept(.keyword("else")) else { return .conditional(branches, otherwise: []) }
         if token == .keyword("if") {
-            throw PythonError("pour « sinon si », écris « elif ».", line: line)
+            throw PythonError(tr("pour « sinon si », écris « elif ».", "for “else if”, write “elif”."), line: line)
         }
         return .conditional(branches, otherwise: try block(after: "else"))
     }
@@ -200,24 +201,24 @@ struct Parser {
         advance()
         let functionName = try name(after: "def")
         guard accept(.op("(")) else {
-            throw PythonError("il manque les parenthèses. Exemple : def \(functionName)():", line: previousLine)
+            throw PythonError(tr("il manque les parenthèses. Exemple : def \(functionName)():", "the brackets are missing. Example: def \(functionName)():"), line: previousLine)
         }
         var parameters: [(name: String, defaultValue: Expression?)] = []
         while token != .op(")") {
             let parameter = try name(after: "(")
             guard !parameters.contains(where: { $0.name == parameter }) else {
-                throw PythonError("le nom « \(parameter) » est utilisé deux fois.", line: line)
+                throw PythonError(tr("le nom « \(parameter) » est utilisé deux fois.", "the name “\(parameter)” is used twice."), line: line)
             }
             var defaultValue: Expression?
             if accept(.op("=")) {
                 defaultValue = try expression()
             } else if parameters.last?.defaultValue != nil {
-                throw PythonError("« \(parameter) » doit avoir une valeur par défaut, comme celui d'avant.", line: line)
+                throw PythonError(tr("« \(parameter) » doit avoir une valeur par défaut, comme celui d'avant.", "“\(parameter)” must have a default value, like the one before."), line: line)
             }
             parameters.append((parameter, defaultValue))
             guard accept(.op(",")) else { break }
         }
-        guard accept(.op(")")) else { throw PythonError("il manque « ) ».", line: previousLine) }
+        guard accept(.op(")")) else { throw PythonError(tr("il manque « ) ».", "“)” is missing."), line: previousLine) }
         // Une boucle autour de la fonction ne compte pas à l'intérieur.
         let outerLoops = loopDepth
         loopDepth = 0
@@ -232,7 +233,7 @@ struct Parser {
 
     private mutating func block(after word: String) throws -> [Statement] {
         guard accept(.op(":")) else {
-            throw PythonError("il manque « : » à la fin de la ligne du « \(word) ».", line: previousLine)
+            throw PythonError(tr("il manque « : » à la fin de la ligne du « \(word) ».", "“:” is missing at the end of the “\(word)” line."), line: previousLine)
         }
         return try nested { parser in
             guard parser.accept(.newline) else {
@@ -243,7 +244,7 @@ struct Parser {
                 return [Statement(line: start, kind: kind)]
             }
             guard parser.accept(.indent) else {
-                throw PythonError("décale la ligne après le « \(word) » avec 4 espaces.",
+                throw PythonError(tr("décale la ligne après le « \(word) » avec 4 espaces.", "indent the line after the “\(word)” with 4 spaces."),
                                   line: parser.token == .end ? parser.previousLine : parser.line)
             }
             var body: [Statement] = []
@@ -272,7 +273,7 @@ struct Parser {
             guard parser.accept(.keyword("if")) else { return value }
             let condition = try parser.orExpression()
             guard parser.accept(.keyword("else")) else {
-                throw PythonError("il manque « else » après ce « if ».", line: parser.previousLine)
+                throw PythonError(tr("il manque « else » après ce « if ».", "“else” is missing after this “if”."), line: parser.previousLine)
             }
             return .ternary(condition: condition, then: value, otherwise: try parser.expression())
         }
@@ -336,7 +337,7 @@ struct Parser {
         var length = 0
         while case .op(let symbol) = token, symbols.contains(symbol) {
             length += 1
-            guard length <= 200 else { throw PythonError("calcul trop long. Découpe-le en plusieurs lignes.", line: line) }
+            guard length <= 200 else { throw PythonError(tr("calcul trop long. Découpe-le en plusieurs lignes.", "this calculation is too long. Split it into several lines."), line: line) }
             advance()
             left = .binary(symbol, left, try operand(&self))
         }
@@ -376,7 +377,7 @@ struct Parser {
                 named.append((name, try expression()))
             } else {
                 guard named.isEmpty else {
-                    throw PythonError("mets les valeurs sans nom avant celles avec un nom.", line: line)
+                    throw PythonError(tr("mets les valeurs sans nom avant celles avec un nom.", "put the values without a name before those with a name."), line: line)
                 }
                 arguments.append(try expression())
             }
@@ -384,7 +385,7 @@ struct Parser {
             guard accept(.op(",")) else { break }
         }
         guard accept(.op(")")) else {
-            throw PythonError("il manque une virgule ou « ) » avant \(describe(token)).", line: line)
+            throw PythonError(tr("il manque une virgule ou « ) » avant \(describe(token)).", "a comma or “)” is missing before \(describe(token))."), line: line)
         }
         return .call(function, arguments, named)
     }
@@ -394,15 +395,15 @@ struct Parser {
         if token != .op(":") { from = try expression() }
         if accept(.op(":")) {
             let to = token == .op("]") ? nil : try expression()
-            guard accept(.op("]")) else { throw PythonError("il manque « ] ».", line: previousLine) }
+            guard accept(.op("]")) else { throw PythonError(tr("il manque « ] ».", "“]” is missing."), line: previousLine) }
             return .slice(value, from: from, to: to)
         }
-        guard let from, accept(.op("]")) else { throw PythonError("il manque « ] ».", line: previousLine) }
+        guard let from, accept(.op("]")) else { throw PythonError(tr("il manque « ] ».", "“]” is missing."), line: previousLine) }
         return .index(value, from)
     }
 
     private func comprehensionError() -> PythonError {
-        PythonError("ce Python ne connaît pas « for » dans une liste. Écris une boucle sur plusieurs lignes.", line: line)
+        PythonError(tr("ce Python ne connaît pas « for » dans une liste. Écris une boucle sur plusieurs lignes.", "this Python does not know “for” inside a list. Write a loop on several lines."), line: line)
     }
 
     private mutating func atom() throws -> Expression {
@@ -430,7 +431,7 @@ struct Parser {
             let value = try expressionList()
             if token == .keyword("for") { throw comprehensionError() }
             guard accept(.op(")")) else {
-                throw PythonError("il manque « ) » avant \(describe(token)).", line: line)
+                throw PythonError(tr("il manque « ) » avant \(describe(token)).", "“)” is missing before \(describe(token))."), line: line)
             }
             return value
         case .op("["):
@@ -442,13 +443,13 @@ struct Parser {
                 guard accept(.op(",")) else { break }
             }
             guard accept(.op("]")) else {
-                throw PythonError("il manque une virgule ou « ] » avant \(describe(token)).", line: line)
+                throw PythonError(tr("il manque une virgule ou « ] » avant \(describe(token)).", "a comma or “]” is missing before \(describe(token))."), line: line)
             }
             return .list(items)
         case .newline, .end:
-            throw PythonError("la ligne n'est pas finie, il manque une valeur.", line: previousLine)
+            throw PythonError(tr("la ligne n'est pas finie, il manque une valeur.", "the line is not finished, a value is missing."), line: previousLine)
         default:
-            throw PythonError("je ne comprends pas \(describe(first)) à cet endroit.", line: start)
+            throw PythonError(tr("je ne comprends pas \(describe(first)) à cet endroit.", "I don't understand \(describe(first)) here."), line: start)
         }
     }
 
@@ -468,10 +469,10 @@ struct Parser {
                 text.append(c)
                 index += 2
             } else if c == "}" {
-                throw PythonError("il y a un « } » en trop dans le texte.", line: line)
+                throw PythonError(tr("il y a un « } » en trop dans le texte.", "there is an extra “}” in the text."), line: line)
             } else if c == "{" {
                 guard let end = characters[index...].firstIndex(of: "}") else {
-                    throw PythonError("il manque « } » dans le texte.", line: line)
+                    throw PythonError(tr("il manque « } » dans le texte.", "“}” is missing in the text."), line: line)
                 }
                 var code = String(characters[(index + 1)..<end])
                 var decimals: Int?
@@ -479,20 +480,20 @@ struct Parser {
                     let format = code[code.index(after: colon)...]
                     guard format.hasPrefix("."), format.hasSuffix("f"),
                           let digits = Int(format.dropFirst().dropLast()), (0...10).contains(digits) else {
-                        throw PythonError("format inconnu « \(format) ». Exemple : {x:.2f}", line: line)
+                        throw PythonError(tr("format inconnu « \(format) ». Exemple : {x:.2f}", "unknown format “\(format)”. Example: {x:.2f}"), line: line)
                     }
                     decimals = digits
                     code = String(code[..<colon])
                 }
                 guard !code.trimmingCharacters(in: .whitespaces).isEmpty else {
-                    throw PythonError("il manque une valeur entre « { » et « } ».", line: line)
+                    throw PythonError(tr("il manque une valeur entre « { » et « } ».", "a value is missing between “{” and “}”."), line: line)
                 }
                 if !text.isEmpty { parts.append(.text(text)) }
                 text = ""
                 var parser = Parser(tokens: try Lexer.tokenize(code.trimmingCharacters(in: .whitespaces), firstLine: line))
                 let value = try parser.expression()
                 guard parser.token == .newline else {
-                    throw PythonError("je ne comprends pas « {\(code)} ».", line: line)
+                    throw PythonError(tr("je ne comprends pas « {\(code)} ».", "I don't understand “{\(code)}”."), line: line)
                 }
                 parts.append(.value(value, decimals: decimals))
                 index = end + 1

@@ -1,7 +1,5 @@
 package fr.blockwork.python
 
-import fr.blockwork.blocks.BlockCatalog
-import fr.blockwork.blocks.BlockOption
 import fr.blockwork.blocks.DetectedColor
 import fr.blockwork.blocks.LightColor
 import fr.blockwork.blocks.MotorTarget
@@ -9,11 +7,21 @@ import fr.blockwork.blocks.RobotDevice
 import fr.blockwork.blocks.SoundId
 import fr.blockwork.blocks.TiltAxis
 import fr.blockwork.blocks.TiltDirection
-import fr.blockwork.blocks.named
+import fr.blockwork.i18n.AppLanguage
+import fr.blockwork.i18n.tr
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
-/** Commandes du robot et fonctions de base, avec leurs noms de paramètres. */
+/** Valeur que l'on désigne par un texte : couleur, son, sens… */
+class PythonChoice<T>(val french: String, val english: String, val value: T) {
+    /** Nom dans la langue de l'app. */
+    val name get() = tr(french, english)
+}
+
+/**
+ * Commandes du robot et fonctions de base, avec leurs noms de paramètres.
+ * Tout s'écrit en français ou en anglais, quelle que soit la langue de l'app ; le moteur travaille avec les noms français.
+ */
 object PythonLibrary {
     internal const val ROBOT = "robot"
 
@@ -40,28 +48,76 @@ object PythonLibrary {
     )
 
     internal val functions = setOf("abs", "attendre", "bool", "float", "hasard", "int", "len", "list", "max", "min", "print",
-        "range", "round", "sorted", "str", "sum")
+        "random", "range", "round", "sorted", "str", "sum", "wait")
     internal val listMethods = listOf("append", "count", "index", "insert", "pop", "remove", "reverse", "sort")
     internal val textMethods = listOf("lower", "replace", "split", "upper")
 
-    // Choix écrits en français.
-    val lights: List<Pair<String, LightColor>> = pairs(BlockCatalog.lightColorOptions)
-    val sounds: List<Pair<String, SoundId>> = pairs(BlockCatalog.soundOptions)
-    val colors: List<Pair<String, DetectedColor>> = pairs(BlockCatalog.detectedColorOptions)
-    internal val motors = listOf("A" to MotorTarget.A, "B" to MotorTarget.B, "AB" to MotorTarget.AB, "externe" to MotorTarget.EXT)
-    internal val directions = listOf("gauche" to TiltDirection.left, "droite" to TiltDirection.right,
-        "avant" to TiltDirection.forward, "arrière" to TiltDirection.backward)
-    internal val axes = listOf("gauche-droite" to TiltAxis.x, "avant-arrière" to TiltAxis.y)
+    // MARK: Noms anglais
 
-    private inline fun <reified T : Enum<T>> pairs(options: List<BlockOption>) =
-        options.mapNotNull { option -> named<T>(option.id)?.let { option.label to it } }
+    private val englishCommands = mapOf(
+        "forward" to "avance", "backward" to "recule", "turn" to "tourne", "drive" to "roule",
+        "drive_degrees" to "roule_degres", "motor" to "moteur", "start" to "demarre", "light" to "lumiere",
+        "sound" to "son", "color" to "couleur", "button" to "bouton", "shaken" to "secoue", "tilted" to "penche",
+        "tilt" to "inclinaison", "reset_rotation" to "remet_a_zero")
+    private val englishParameters = mapOf(
+        "seconds" to "secondes", "speed" to "vitesse", "degrees" to "degres", "name" to "nom", "motor" to "moteur",
+        "color" to "couleur", "direction" to "sens", "axis" to "axe")
 
-    /** Retrouve un choix sans tenir compte des accents ni des majuscules. */
-    internal fun <T> choose(text: String, options: List<Pair<String, T>>, what: String): T {
+    /** Nom français d'une commande écrite dans l'une des deux langues, null si elle n'existe pas. */
+    internal fun command(name: String): String? = (englishCommands[name] ?: name).takeIf { it in robotMethods }
+
+    internal fun frenchParameter(name: String) = englishParameters[name] ?: name
+
+    /** Nom d'un paramètre à montrer, dans la langue de l'app. */
+    internal fun shownParameter(french: String) = tr(french, english(englishParameters, french))
+
+    private fun english(names: Map<String, String>, french: String) =
+        names.entries.firstOrNull { it.value == french }?.key ?: french
+
+    /** « Tu voulais dire … ? », en cherchant d'abord dans la langue de l'app. */
+    internal fun commandHint(name: String): String {
+        val french = robotMethods.keys
+        val english = french.map { english(englishCommands, it) }
+        return Suggestion.hint(name, if (AppLanguage.current == AppLanguage.FRENCH) french else english)
+            .ifEmpty { Suggestion.hint(name, french + english) }
+    }
+
+    // MARK: Choix
+
+    val lights = listOf(
+        PythonChoice("rouge", "red", LightColor.red), PythonChoice("orange", "orange", LightColor.orange),
+        PythonChoice("jaune", "yellow", LightColor.yellow), PythonChoice("vert", "green", LightColor.green),
+        PythonChoice("turquoise", "turquoise", LightColor.cyan),
+        PythonChoice("bleu clair", "light blue", LightColor.lightBlue),
+        PythonChoice("bleu", "blue", LightColor.blue), PythonChoice("violet", "purple", LightColor.purple),
+        PythonChoice("rose", "pink", LightColor.pink), PythonChoice("blanc", "white", LightColor.white),
+        PythonChoice("éteinte", "off", LightColor.off))
+    val sounds = listOf(
+        PythonChoice("bip", "beep", SoundId.beep), PythonChoice("double bip", "double beep", SoundId.doubleBeep),
+        PythonChoice("montée", "rise", SoundId.rise), PythonChoice("descente", "fall", SoundId.fall),
+        PythonChoice("réussite", "success", SoundId.success), PythonChoice("erreur", "error", SoundId.error),
+        PythonChoice("laser", "laser", SoundId.laser), PythonChoice("robot", "robot", SoundId.robot))
+    val colors = listOf(
+        PythonChoice("rouge", "red", DetectedColor.red), PythonChoice("jaune", "yellow", DetectedColor.yellow),
+        PythonChoice("vert", "green", DetectedColor.green), PythonChoice("bleu", "blue", DetectedColor.blue),
+        PythonChoice("blanc", "white", DetectedColor.white), PythonChoice("noir", "black", DetectedColor.black))
+    internal val motors = listOf(
+        PythonChoice("A", "A", MotorTarget.A), PythonChoice("B", "B", MotorTarget.B), PythonChoice("AB", "AB", MotorTarget.AB),
+        PythonChoice("externe", "external", MotorTarget.EXT))
+    internal val directions = listOf(
+        PythonChoice("gauche", "left", TiltDirection.left), PythonChoice("droite", "right", TiltDirection.right),
+        PythonChoice("avant", "forward", TiltDirection.forward),
+        PythonChoice("arrière", "backward", TiltDirection.backward))
+    internal val axes = listOf(
+        PythonChoice("gauche-droite", "left-right", TiltAxis.x),
+        PythonChoice("avant-arrière", "front-back", TiltAxis.y))
+
+    /** Retrouve un choix dans les deux langues, sans tenir compte des accents ni des majuscules. */
+    internal fun <T> choose(text: String, options: List<PythonChoice<T>>, what: String): T {
         val wanted = simplify(text)
-        options.firstOrNull { simplify(it.first) == wanted }?.let { return it.second }
-        val names = options.joinToString(", ") { "\"${it.first}\"" }
-        fail("$what « $text » n'existe pas. Choix possibles : $names.")
+        options.firstOrNull { simplify(it.french) == wanted || simplify(it.english) == wanted }?.let { return it.value }
+        val names = options.joinToString(", ") { "\"${it.name}\"" }
+        fail(tr("$what « $text » n'existe pas. Choix possibles : $names.", "$what “$text” does not exist. Possible choices: $names."))
     }
 
     private fun simplify(text: String): String {
@@ -74,10 +130,11 @@ object PythonLibrary {
 internal class RobotCommands(private val device: RobotDevice) {
     private var lastShakes = device.sensors().shakeCount
 
-    suspend fun call(name: String, values: Map<String, PyValue>): PyValue {
-        when (name) {
+    /** `command` est le nom français de la commande, `name` celui écrit dans le programme. */
+    suspend fun call(command: String, name: String, values: Map<String, PyValue>): PyValue {
+        when (command) {
             "avance", "recule" -> {
-                val speed = speed(values, "vitesse") * if (name == "avance") 1 else -1
+                val speed = speed(values, "vitesse") * if (command == "avance") 1 else -1
                 tank(speed, speed, seconds(values))
             }
             "tourne" -> speed(values, "vitesse").let { tank(it, -it, seconds(values)) }
@@ -97,29 +154,31 @@ internal class RobotCommands(private val device: RobotDevice) {
             "demarre" -> device.startMotor(motor(values, "moteur", MotorTarget.AB), speed(values, "vitesse"))
             "stop" -> device.stopMotor(motor(values, "moteur", MotorTarget.AB))
             "remet_a_zero" -> device.resetRotation(motor(values, "moteur", MotorTarget.A))
-            "lumiere" -> device.setLight(choice(values, "couleur", PythonLibrary.lights, "la couleur")
-                ?: fail("il manque la couleur. Exemple : robot.lumiere(\"vert\")"))
-            "son" -> device.playSound(choice(values, "nom", PythonLibrary.sounds, "le son")
-                ?: fail("il manque le nom du son. Exemple : robot.son(\"bip\")"))
-            else -> return read(name, values)
+            "lumiere" -> device.setLight(choice(values, "couleur", PythonLibrary.lights, tr("la couleur", "the color"))
+                ?: fail(tr("il manque la couleur. Exemple : robot.lumiere(\"vert\")", "the color is missing. Example: robot.light(\"green\")")))
+            "son" -> device.playSound(choice(values, "nom", PythonLibrary.sounds, tr("le son", "the sound"))
+                ?: fail(tr("il manque le nom du son. Exemple : robot.son(\"bip\")", "the name of the sound is missing. Example: robot.sound(\"beep\")")))
+            else -> return read(command, name, values)
         }
         return PyValue.None
     }
 
-    private suspend fun read(name: String, values: Map<String, PyValue>): PyValue {
+    private suspend fun read(command: String, name: String, values: Map<String, PyValue>): PyValue {
         // Pause à chaque lecture, pour qu'une boucle d'attente n'occupe pas tout le processeur.
         delay(5)
         val sensors = device.sensors()
-        return when (name) {
+        return when (command) {
             "distance" -> number(sensors.distance ?: DISTANCE_WHEN_NOTHING)
-            "couleur" -> PythonLibrary.colors.firstOrNull { it.second == sensors.color }?.let { PyValue.Text(it.first) } ?: PyValue.None
+            // Un programme en français compare à des noms français, un programme en anglais à des noms anglais.
+            "couleur" -> PythonLibrary.colors.firstOrNull { it.value == sensors.color }
+                ?.let { PyValue.Text(if (name == command) it.french else it.english) } ?: PyValue.None
             "bouton" -> PyValue.Bool(sensors.buttonPressed)
             "secoue" -> PyValue.Bool(sensors.shakeCount > lastShakes).also { lastShakes = sensors.shakeCount }
-            "penche" -> PyValue.Bool(sensors.isTilted(choice(values, "sens", PythonLibrary.directions, "le sens") ?: TiltDirection.any))
+            "penche" -> PyValue.Bool(sensors.isTilted(choice(values, "sens", PythonLibrary.directions, tr("le sens", "the direction")) ?: TiltDirection.any))
             "inclinaison" -> number(
                 if (choice(values, "axe", PythonLibrary.axes, "l'axe") == TiltAxis.y) sensors.tiltY else sensors.tiltX)
             "rotation" -> number(sensors.rotations[motor(values, "moteur", MotorTarget.A)] ?: 0.0)
-            else -> fail("le robot ne sait pas faire « $name ».")
+            else -> fail(tr("le robot ne sait pas faire « $name ».", "the robot can't do “$name”."))
         }
     }
 
@@ -134,8 +193,8 @@ internal class RobotCommands(private val device: RobotDevice) {
 
     private fun seconds(values: Map<String, PyValue>): Double {
         val value = values["secondes"] ?: return 1.0
-        val seconds = value.number ?: fail("la durée doit être un nombre, pas ${value.typeName}.")
-        if (seconds < 0) fail("la durée ne peut pas être négative.")
+        val seconds = value.number ?: fail(tr("la durée doit être un nombre, pas ${value.typeName}.", "the duration must be a number, not ${value.typeName}."))
+        if (seconds < 0) fail(tr("la durée ne peut pas être négative.", "the duration can't be negative."))
         return seconds
     }
 
@@ -144,17 +203,17 @@ internal class RobotCommands(private val device: RobotDevice) {
     /** Nombre arrondi et ramené entre -limit et limit. */
     private fun integer(values: Map<String, PyValue>, key: String, default: Int, limit: Double): Int {
         val value = values[key] ?: return default
-        val number = value.number ?: fail("« $key » doit être un nombre, pas ${value.typeName}.")
+        val number = value.number ?: fail(tr("« $key » doit être un nombre, pas ${value.typeName}.", "“${PythonLibrary.shownParameter(key)}” must be a number, not ${value.typeName}."))
         val magnitude = kotlin.math.abs(number).coerceAtMost(limit).roundToInt()
         return if (number < 0) -magnitude else magnitude
     }
 
     private fun motor(values: Map<String, PyValue>, key: String, default: MotorTarget) =
-        choice(values, key, PythonLibrary.motors, "le moteur") ?: default
+        choice(values, key, PythonLibrary.motors, tr("le moteur", "the motor")) ?: default
 
-    private fun <T> choice(values: Map<String, PyValue>, key: String, options: List<Pair<String, T>>, what: String): T? {
+    private fun <T> choice(values: Map<String, PyValue>, key: String, options: List<PythonChoice<T>>, what: String): T? {
         val value = values[key] ?: return null
-        if (value !is PyValue.Text) fail("$what doit être un texte entre guillemets, par exemple \"${options[0].first}\".")
+        if (value !is PyValue.Text) fail(tr("$what doit être un texte entre guillemets, par exemple \"${options[0].name}\".", "$what must be a text between quotes, for example \"${options[0].name}\"."))
         return PythonLibrary.choose(value.value, options, what)
     }
 

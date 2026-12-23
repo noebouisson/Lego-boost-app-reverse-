@@ -15,7 +15,7 @@ final class AppModel {
         case simulated
 
         var id: String { rawValue }
-        var title: String { self == .real ? "Hub réel" : "Simulation" }
+        var title: String { self == .real ? tr("Hub réel", "Real hub") : "Simulation" }
     }
 
     /// Tentative en cours dans un niveau du mode Aventures.
@@ -88,12 +88,12 @@ final class AppModel {
 
     var connectionText: String {
         switch hub.connection {
-        case .idle: return "Non connecté"
+        case .idle: return tr("Non connecté", "Not connected")
         case .unavailable(let reason): return reason
-        case .scanning: return "Recherche du hub…"
-        case .connecting: return "Connexion…"
-        case .connected(let name): return name
-        case .reconnecting: return "Reconnexion…"
+        case .scanning: return tr("Recherche du hub…", "Looking for the hub…")
+        case .connecting: return tr("Connexion…", "Connecting…")
+        case .connected(let name): return mode == .simulated ? tr("Hub simulé", "Simulated hub") : name
+        case .reconnecting: return tr("Reconnexion…", "Reconnecting…")
         }
     }
 

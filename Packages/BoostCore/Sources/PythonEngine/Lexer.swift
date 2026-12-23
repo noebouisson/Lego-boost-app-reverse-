@@ -1,4 +1,5 @@
 import Foundation
+import Localization
 
 enum Token: Equatable {
     case name(String)
@@ -85,7 +86,7 @@ struct Lexer {
             }
         }
         if let first = open.last {
-            throw PythonError("la parenthèse « \(first.symbol) » n'est pas refermée.", line: first.line)
+            throw PythonError(tr("la parenthèse « \(first.symbol) » n'est pas refermée.", "the bracket “\(first.symbol)” is not closed."), line: first.line)
         }
         if let last = tokens.last?.token, last != .newline { add(.newline) }
         for _ in indents.dropFirst() { add(.dedent) }
@@ -121,7 +122,7 @@ struct Lexer {
             add(.dedent)
         }
         if width != indents[indents.count - 1] {
-            throw PythonError("le décalage de cette ligne ne correspond à aucun bloc. Aligne-la avec les autres.", line: line)
+            throw PythonError(tr("le décalage de cette ligne ne correspond à aucun bloc. Aligne-la avec les autres.", "the indentation of this line matches no block. Line it up with the others."), line: line)
         }
     }
 
@@ -138,8 +139,8 @@ struct Lexer {
         } else if Keywords.supported.contains(word) {
             add(.keyword(word))
         } else if Keywords.unsupported.contains(word) {
-            let extra = word == "import" || word == "from" ? " Le robot est déjà là, pas besoin d'importer." : ""
-            throw PythonError("« \(word) » n'existe pas dans ce Python.\(extra)", line: line)
+            let extra = word == "import" || word == "from" ? tr(" Le robot est déjà là, pas besoin d'importer.", " The robot is already here, no need to import.") : ""
+            throw PythonError(tr("« \(word) » n'existe pas dans ce Python.\(extra)", "“\(word)” does not exist in this Python.\(extra)"), line: line)
         } else {
             add(.name(word))
         }
@@ -160,14 +161,14 @@ struct Lexer {
             index += 1
         }
         if let c = current, c.isLetter {
-            throw PythonError("un nom ne peut pas commencer par un chiffre : « \(text)\(c)… ».", line: line)
+            throw PythonError(tr("un nom ne peut pas commencer par un chiffre : « \(text)\(c)… ».", "a name can't start with a digit: “\(text)\(c)…”."), line: line)
         }
         if isFloat, let value = Double(text) {
             add(.float(value))
         } else if let value = Int(text) {
             add(.int(value))
         } else {
-            throw PythonError("le nombre « \(text) » n'est pas valide ou est trop grand.", line: line)
+            throw PythonError(tr("le nombre « \(text) » n'est pas valide ou est trop grand.", "the number “\(text)” is not valid or is too big."), line: line)
         }
     }
 
@@ -177,7 +178,7 @@ struct Lexer {
         // Les guillemets typographiques du clavier valent des guillemets droits.
         let closers: Set<Character> = "\"“”".contains(quote) ? ["\"", "“", "”"] : ["'", "‘", "’"]
         if peek().map(closers.contains) == true, peek(2).map(closers.contains) == true {
-            throw PythonError("les textes sur plusieurs lignes (trois guillemets) n'existent pas dans ce Python.", line: line)
+            throw PythonError(tr("les textes sur plusieurs lignes (trois guillemets) n'existent pas dans ce Python.", "texts on several lines (triple quotes) do not exist in this Python."), line: line)
         }
         index += 1
         var text = ""
@@ -191,7 +192,7 @@ struct Lexer {
                 text.append(c)
             }
         }
-        throw PythonError("il manque un guillemet à la fin du texte.", line: line)
+        throw PythonError(tr("il manque un guillemet à la fin du texte.", "a quote is missing at the end of the text."), line: line)
     }
 
     static func unescape(_ c: Character) -> String {
@@ -211,17 +212,17 @@ struct Lexer {
         guard let symbol = Self.operators.first(where: { matches($0) }), let c = current else {
             let c = current ?? " "
             switch c {
-            case ";": throw PythonError("écris une seule instruction par ligne, sans « ; ».", line: line)
-            case "{", "}": throw PythonError("les accolades n'existent pas dans ce Python. Pour un bloc, décale les lignes.", line: line)
-            case "!": throw PythonError("pour dire « différent », écris « != ». Pour dire « non », écris « not ».", line: line)
-            default: throw PythonError("le signe « \(c) » n'est pas reconnu.", line: line)
+            case ";": throw PythonError(tr("écris une seule instruction par ligne, sans « ; ».", "write one instruction per line, without “;”."), line: line)
+            case "{", "}": throw PythonError(tr("les accolades n'existent pas dans ce Python. Pour un bloc, décale les lignes.", "curly brackets do not exist in this Python. For a block, indent the lines."), line: line)
+            case "!": throw PythonError(tr("pour dire « différent », écris « != ». Pour dire « non », écris « not ».", "to say “different”, write “!=”. To say “not”, write “not”."), line: line)
+            default: throw PythonError(tr("le signe « \(c) » n'est pas reconnu.", "the sign “\(c)” is not recognized."), line: line)
             }
         }
         if symbol == "(" || symbol == "[" {
             open.append((c, line))
         } else if let opener = Self.pairs[c] {
             guard open.last?.symbol == opener else {
-                throw PythonError("il y a un « \(symbol) » en trop.", line: line)
+                throw PythonError(tr("il y a un « \(symbol) » en trop.", "there is an extra “\(symbol)”."), line: line)
             }
             open.removeLast()
         }

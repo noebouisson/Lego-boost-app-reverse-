@@ -5,22 +5,26 @@ import SwiftUI
 
 /// Écran d'accueil : projets libres et carte des aventures, en blocs ou en Python.
 struct HomeView: View {
+    // Les valeurs « Mes projets », « Blocs »… sont enregistrées sur l'iPad : ne pas les traduire.
     private enum Tab: String, CaseIterable {
         case projects = "Mes projets"
         case adventures = "Aventures"
 
+        var title: String { self == .projects ? tr("Mes projets", "My projects") : tr("Aventures", "Adventures") }
         var symbol: String { self == .projects ? "square.stack.3d.up.fill" : "map.fill" }
     }
 
-    private enum Language: String, CaseIterable {
+    private enum CodeKind: String, CaseIterable {
         case blocks = "Blocs"
         case python = "Python"
 
+        var title: String { self == .blocks ? tr("Blocs", "Blocks") : "Python" }
         var symbol: String { self == .blocks ? "puzzlepiece.fill" : "chevron.left.forwardslash.chevron.right" }
     }
 
+    @Binding var language: AppLanguage
     @AppStorage("ongletAccueil") private var tab: Tab = .projects
-    @AppStorage("langage") private var language: Language = .blocks
+    @AppStorage("langage") private var kind: CodeKind = .blocks
     @State private var showsHub = false
 
     @State private var blockProjects = ProjectStore(directory: ProjectStore.defaultDirectory())
@@ -41,19 +45,19 @@ struct HomeView: View {
 
     @ViewBuilder
     private var content: some View {
-        switch (tab, language) {
+        switch (tab, kind) {
         case (.projects, .blocks):
-            ProjectGrid(store: blockProjects, symbol: Language.blocks.symbol, summary: Self.summary,
+            ProjectGrid(store: blockProjects, symbol: CodeKind.blocks.symbol, summary: Self.summary,
                         create: { try blockProjects.create(name: $0) }) { project in
                 EditorView(project: project, store: blockProjects)
             }
         case (.projects, .python):
-            ProjectGrid(store: pythonProjects, symbol: Language.python.symbol, summary: Self.summary,
+            ProjectGrid(store: pythonProjects, symbol: CodeKind.python.symbol, summary: Self.summary,
                         create: { try pythonProjects.create(name: $0) }) { project in
                 PythonEditorView(project: project, store: pythonProjects)
             }
-        case (.adventures, .blocks): AdventureMapView(store: blockAdventures).id(language)
-        case (.adventures, .python): AdventureMapView(store: pythonAdventures).id(language)
+        case (.adventures, .blocks): AdventureMapView(store: blockAdventures).id(kind)
+        case (.adventures, .python): AdventureMapView(store: pythonAdventures).id(kind)
         }
     }
 
@@ -63,7 +67,7 @@ struct HomeView: View {
                 Button {
                     tab = item
                 } label: {
-                    Label(item.rawValue, systemImage: item.symbol)
+                    Label(item.title, systemImage: item.symbol)
                         .font(.system(size: 20, weight: .heavy, design: .rounded))
                         .lineLimit(1)
                         .foregroundStyle(item == tab ? Color.black.opacity(0.85) : Color.white.opacity(0.8))
@@ -74,8 +78,9 @@ struct HomeView: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(item == tab ? .isSelected : [])
             }
-            languageSwitch
+            kindSwitch
             Spacer(minLength: 0)
+            languageSwitch
             HubStatusButton {
                 showsHub = true
             }
@@ -84,20 +89,21 @@ struct HomeView: View {
         .padding(.vertical, 16)
     }
 
-    /// Choix du langage : il vaut pour les projets et pour les aventures.
+    /// Français ou anglais, pour toute l'app.
     private var languageSwitch: some View {
-        HStack(spacing: 4) {
-            ForEach(Language.allCases, id: \.self) { item in
+        HStack(spacing: 2) {
+            ForEach(AppLanguage.allCases, id: \.self) { item in
                 Button {
                     language = item
                 } label: {
-                    Label(item.rawValue, systemImage: item.symbol)
-                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                    Text(item.title)
+                        .font(.system(size: 14, weight: .bold, design: .rounded))
                         .lineLimit(1)
-                        .foregroundStyle(item == language ? Color.black.opacity(0.85) : Color.white.opacity(0.8))
-                        .padding(.horizontal, 14)
+                        .fixedSize()
+                        .foregroundStyle(.white.opacity(item == language ? 1 : 0.6))
+                        .padding(.horizontal, 10)
                         .frame(height: 44)
-                        .background(Capsule().fill(item == language ? Theme.star : Color.clear))
+                        .background(Capsule().fill(Color.white.opacity(item == language ? 0.2 : 0)))
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(item == language ? .isSelected : [])
@@ -107,14 +113,37 @@ struct HomeView: View {
         .background(Capsule().fill(Theme.panelBackground))
     }
 
+    /// Choix du langage : il vaut pour les projets et pour les aventures.
+    private var kindSwitch: some View {
+        HStack(spacing: 4) {
+            ForEach(CodeKind.allCases, id: \.self) { item in
+                Button {
+                    kind = item
+                } label: {
+                    Label(item.title, systemImage: item.symbol)
+                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .lineLimit(1)
+                        .foregroundStyle(item == kind ? Color.black.opacity(0.85) : Color.white.opacity(0.8))
+                        .padding(.horizontal, 14)
+                        .frame(height: 44)
+                        .background(Capsule().fill(item == kind ? Theme.star : Color.clear))
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(item == kind ? .isSelected : [])
+            }
+        }
+        .padding(4)
+        .background(Capsule().fill(Theme.panelBackground))
+    }
+
     private static func summary(of project: Project) -> String {
         let scripts = project.scripts.filter(\.isRunnable).count
         let blocks = project.scripts.reduce(0) { $0 + Project.allIDs(in: $1.blocks).count }
-        return "\(scripts) script\(scripts > 1 ? "s" : "") · \(blocks) bloc\(blocks > 1 ? "s" : "")"
+        return "\(plural(scripts, "script")) · \(plural(blocks, tr("bloc", "block")))"
     }
 
     private static func summary(of project: PythonProject) -> String {
         let lines = PythonRunner.lineCount(of: project.code)
-        return "\(lines) ligne\(lines > 1 ? "s" : "") de code"
+        return tr("\(plural(lines, "ligne")) de code", "\(plural(lines, "line")) of code")
     }
 }

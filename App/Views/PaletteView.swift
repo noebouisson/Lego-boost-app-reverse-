@@ -1,3 +1,4 @@
+import AppCore
 import BlockEngine
 import SwiftUI
 
@@ -7,8 +8,10 @@ struct PaletteView: View {
     @State private var category: BlockCategory = .triggers
 
     /// Un exemplaire de chaque bloc, créé une seule fois.
-    private static let templates: [Opcode: Block] = Dictionary(
-        Opcode.allCases.map { ($0, BlockCatalog.makeBlock($0)) }, uniquingKeysWith: { first, _ in first })
+    private static let cached = PerLanguage<[Opcode: Block]> {
+        Dictionary(Opcode.allCases.map { ($0, BlockCatalog.makeBlock($0)) }, uniquingKeysWith: { first, _ in first })
+    }
+    private static var templates: [Opcode: Block] { cached.value }
 
     var body: some View {
         let geometry = editor.geometry
@@ -28,7 +31,7 @@ struct PaletteView: View {
                     .buttonStyle(.plain)
                 }
                 Spacer()
-                Text("Glisse un bloc vers le haut, ou touche-le pour l'ajouter")
+                Text(tr("Glisse un bloc vers le haut, ou touche-le pour l'ajouter", "Drag a block up, or tap it to add it"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

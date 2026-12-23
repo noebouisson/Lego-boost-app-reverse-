@@ -208,6 +208,14 @@ private val pythonSolutions: Map<Int, Pair<String, List<Gesture>>> = mapOf(
     20 to ("while not robot.bouton():\n    pass\nrobot.demarre()\nwhile robot.distance() >= 5:\n    pass\nrobot.stop()\nrobot.lumiere(\"rouge\")\nrobot.recule(1)\nrobot.son(\"réussite\")" to listOf(press, near(1.0))),
 )
 
+private val englishWords = listOf(
+    "avance" to "forward", "recule" to "backward", "tourne" to "turn", "lumiere" to "light", ".son(" to ".sound(",
+    "attendre" to "wait", "demarre" to "start", "bouton" to "button", "secoue" to "shaken", "couleurs" to "colors",
+    "couleur" to "color", "danse" to "dance", "double bip" to "double beep", "\"bip" to "\"beep",
+    "réussite" to "success", "erreur" to "error", "éteinte" to "off", "rouge" to "red", "jaune" to "yellow",
+    "vert" to "green", "bleu" to "blue",
+    "violet" to "purple")
+
 class AdventureTest {
     /** Joue un programme avec des gestes toutes les 0,3 s et rend la progression finale. */
     private suspend fun play(level: AdventureLevel, gestures: List<Gesture>, limit: Int = 5000, launch: (RobotDevice) -> Program): MissionProgress {
@@ -276,6 +284,31 @@ class AdventureTest {
             assertEquals(3, level.stars(PythonRunner.lineCount(code)), level.title)
             val progress = play(level, code, gestures)
             assertTrue(progress.isComplete, "${level.id} ${level.title} : $progress")
+        }
+    }
+
+    /** Les mêmes programmes écrits en anglais, app en anglais. */
+    @Test fun everyPythonLevelCanBeSolvedInEnglish() = test {
+        inEnglish {
+            PythonCatalog.levels.together { level ->
+                val (french, gestures) = pythonSolutions.getValue(level.id)
+                val code = englishWords.fold(french) { text, (from, to) -> text.replace(from, to) }
+                val progress = play(level, code, gestures)
+                assertTrue(progress.isComplete, "${level.id} ${level.title} : $progress\n$code")
+            }
+        }
+    }
+
+    /** Le texte de départ anglais ne gagne pas non plus, et ne contient aucune commande inconnue. */
+    @Test fun englishStarterCodeIsValid() = test {
+        inEnglish {
+            for (level in PythonCatalog.levels) {
+                val runner = PythonRunner(FakeRobot())
+                runner.start(level.starterCode)
+                delay(100)
+                runner.stop()
+                assertFalse(runner.state.value.error?.message.orEmpty().contains("know"), "${level.title} : ${runner.state.value.error}")
+            }
         }
     }
 

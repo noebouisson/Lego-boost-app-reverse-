@@ -1,5 +1,6 @@
 import BlockEngine
 import Foundation
+import Localization
 
 /// Document créé par l'utilisateur et rangé dans un fichier à son identifiant.
 public protocol StoredDocument: Codable, Identifiable, Equatable, Sendable where ID == UUID {
@@ -85,7 +86,7 @@ public final class DocumentStore<Document: StoredDocument>: @unchecked Sendable 
     public func duplicate(_ document: Document) throws -> Document {
         var copy = document
         copy.id = UUID()
-        copy.name = document.name + " (copie)"
+        copy.name = document.name + tr(" (copie)", " (copy)")
         copy.modifiedAt = Date()
         try save(copy)
         return copy
@@ -116,7 +117,7 @@ extension DocumentStore where Document == Project {
 extension DocumentStore where Document == PythonProject {
     /// Crée et enregistre un programme avec une première ligne.
     public func create(name: String) throws -> PythonProject {
-        let project = PythonProject(name: name, code: "# Mon programme\nrobot.avance(1)\n")
+        let project = PythonProject(name: name, code: tr("# Mon programme\nrobot.avance(1)\n", "# My program\nrobot.forward(1)\n"))
         try save(project)
         return project
     }

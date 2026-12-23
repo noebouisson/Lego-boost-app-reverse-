@@ -1,4 +1,5 @@
 import Foundation
+import Localization
 
 // Constantes du protocole public « LEGO Wireless Protocol 3.0 ».
 // Source : https://lego.github.io/lego-ble-wireless-protocol-docs/
@@ -76,13 +77,13 @@ public struct IOType: RawRepresentable, Hashable, Sendable, CustomStringConverti
 
     public var description: String {
         switch self {
-        case .voltage: return "tension"
-        case .current: return "courant"
-        case .rgbLight: return "LED RVB"
-        case .visionSensor: return "capteur couleur/distance"
-        case .externalMotorTacho: return "moteur externe"
-        case .internalMotorTacho: return "moteur interne"
-        case .internalTilt: return "capteur d'inclinaison"
+        case .voltage: return tr("tension", "voltage")
+        case .current: return tr("courant", "current")
+        case .rgbLight: return tr("LED RVB", "RGB LED")
+        case .visionSensor: return tr("capteur couleur/distance", "color/distance sensor")
+        case .externalMotorTacho: return tr("moteur externe", "external motor")
+        case .internalMotorTacho: return tr("moteur interne", "internal motor")
+        case .internalTilt: return tr("capteur d'inclinaison", "tilt sensor")
         default: return String(format: "type 0x%04X", rawValue)
         }
     }
@@ -126,12 +127,12 @@ public struct FeedbackFlags: OptionSet, Sendable, Hashable, CustomStringConverti
 
     public var description: String {
         var parts: [String] = []
-        if contains(.inProgress) { parts.append("en cours") }
-        if contains(.completed) { parts.append("terminé") }
-        if contains(.discarded) { parts.append("abandonné") }
-        if contains(.idle) { parts.append("repos") }
-        if contains(.busyFull) { parts.append("tampon plein") }
-        return parts.isEmpty ? "aucun" : parts.joined(separator: "+")
+        if contains(.inProgress) { parts.append(tr("en cours", "in progress")) }
+        if contains(.completed) { parts.append(tr("terminé", "done")) }
+        if contains(.discarded) { parts.append(tr("abandonné", "discarded")) }
+        if contains(.idle) { parts.append(tr("repos", "idle")) }
+        if contains(.busyFull) { parts.append(tr("tampon plein", "buffer full")) }
+        return parts.isEmpty ? tr("aucun", "none") : parts.joined(separator: "+")
     }
 }
 

@@ -1,4 +1,5 @@
 import Foundation
+import Localization
 
 /// Rôle d'un port, indépendant de son numéro : les numéros sont lus dans
 /// les messages Hub Attached I/O, jamais codés en dur.
@@ -111,9 +112,9 @@ public enum HubError: Error, Equatable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .notConnected:
-            return "Le hub n'est pas connecté."
+            return tr("Le hub n'est pas connecté.", "The hub is not connected.")
         case .deviceMissing(let port):
-            return "Aucun appareil pour « \(port.rawValue) » sur le hub."
+            return tr("Aucun appareil pour « \(port.rawValue) » sur le hub.", "No device for “\(port.rawValue)” on the hub.")
         }
     }
 }

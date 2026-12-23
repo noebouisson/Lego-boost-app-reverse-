@@ -1,5 +1,7 @@
 package fr.blockwork.hub
 
+import fr.blockwork.i18n.tr
+
 /** Message montant (hub → app) décodé. */
 sealed interface Message {
     /** Hub Properties (doc §3.5). */
@@ -32,17 +34,17 @@ object Decoder {
     /** Décode une notification complète de la caractéristique 1624. */
     fun decode(data: ByteArray): Message {
         val all = data.unsigned()
-        if (all.size < 3) throw DecodingException("trop court")
+        if (all.size < 3) throw DecodingException(tr("trop court", "too short"))
         // Longueur sur 1 octet, ou 2 si le bit 7 du premier est levé (doc §3.2).
         val isLong = all[0] and 0x80 != 0
         val declared = if (isLong) (all[0] and 0x7F) or (all[1] shl 7) else all[0]
         val header = if (isLong) 4 else 3
-        if (declared < header || declared > all.size) throw DecodingException("longueur $declared au lieu de ${all.size}")
+        if (declared < header || declared > all.size) throw DecodingException(tr("longueur $declared au lieu de ${all.size}", "length $declared instead of ${all.size}"))
         val type = all[header - 1]
         val body = all.subList(header, declared)
 
         fun need(count: Int) {
-            if (body.size < count) throw DecodingException("message 0x%02X incomplet".format(type))
+            if (body.size < count) throw DecodingException(tr("message 0x%02X incomplet", "incomplete message 0x%02X").format(type))
         }
         return when (type) {
             MessageType.HUB_PROPERTIES -> { need(2); Message.Property(body[0], body[1], body.drop(2)) }
@@ -54,7 +56,7 @@ object Decoder {
                     0 -> Message.Detached(body[0])
                     1 -> { need(4); Message.Attached(body[0], body.u16(2)) }
                     2 -> { need(6); Message.AttachedVirtual(body[0], body.u16(2), body[4], body[5]) }
-                    else -> throw DecodingException("événement de port inconnu")
+                    else -> throw DecodingException(tr("événement de port inconnu", "unknown port event"))
                 }
             }
             MessageType.GENERIC_ERROR -> { need(2); Message.HubErrorMessage(body[0], body[1]) }
@@ -76,7 +78,7 @@ object Decoder {
             MessageType.PORT_INPUT_FORMAT_SINGLE -> { need(7); Message.InputFormat(body[0], body[1], body.i32(2), body[6] != 0) }
             MessageType.PORT_OUTPUT_COMMAND_FEEDBACK -> {
                 need(2)
-                if (body.size % 2 != 0) throw DecodingException("retour de commande incomplet")
+                if (body.size % 2 != 0) throw DecodingException(tr("retour de commande incomplet", "incomplete command feedback"))
                 Message.OutputFeedback(body.chunked(2).map { it[0] to it[1] })
             }
             else -> Message.Unknown(type, body.toList())

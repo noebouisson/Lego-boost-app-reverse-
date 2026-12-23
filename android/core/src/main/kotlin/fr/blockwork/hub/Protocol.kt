@@ -1,5 +1,7 @@
 package fr.blockwork.hub
 
+import fr.blockwork.i18n.tr
+
 // Constantes du protocole public « LEGO Wireless Protocol 3.0 ».
 // Source : https://lego.github.io/lego-ble-wireless-protocol-docs/
 // Tout ce qui ne vient PAS de cette documentation est marqué « NON DOCUMENTÉ ».
@@ -69,13 +71,13 @@ object IoType {
     fun isMotor(type: Int) = type == EXTERNAL_MOTOR || type == INTERNAL_MOTOR
 
     fun describe(type: Int) = when (type) {
-        VOLTAGE -> "tension"
-        CURRENT -> "courant"
-        RGB_LIGHT -> "LED RVB"
-        VISION_SENSOR -> "capteur couleur/distance"
-        EXTERNAL_MOTOR -> "moteur externe"
-        INTERNAL_MOTOR -> "moteur interne"
-        INTERNAL_TILT -> "capteur d'inclinaison"
+        VOLTAGE -> tr("tension", "voltage")
+        CURRENT -> tr("courant", "current")
+        RGB_LIGHT -> tr("LED RVB", "RGB LED")
+        VISION_SENSOR -> tr("capteur couleur/distance", "color/distance sensor")
+        EXTERNAL_MOTOR -> tr("moteur externe", "external motor")
+        INTERNAL_MOTOR -> tr("moteur interne", "internal motor")
+        INTERNAL_TILT -> tr("capteur d'inclinaison", "tilt sensor")
         else -> "type 0x%04X".format(type)
     }
 }

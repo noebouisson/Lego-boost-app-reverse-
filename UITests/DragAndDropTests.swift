@@ -8,7 +8,7 @@ final class DragAndDropTests: XCTestCase {
     func testBlockDropsIntoEmptyLoop() {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .landscapeLeft
-        app.launchArguments = ["-ongletAccueil", "Mes projets", "-langage", "Blocs"]
+        app.launchArguments = ["-ongletAccueil", "Mes projets", "-langage", "Blocs", "-langue", "fr"]
         app.launch()
         app.staticTexts["Nouveau projet"].firstMatch.tap()
 

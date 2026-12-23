@@ -12,7 +12,7 @@ public enum AdventureTrack: String, Sendable {
     }
 
     /// Unité de taille d'un programme.
-    public var sizeUnit: String { self == .blocks ? "bloc" : "ligne" }
+    public var sizeUnit: String { self == .blocks ? tr("bloc", "block") : tr("ligne", "line") }
 
     var folderName: String { self == .blocks ? "Aventures" : "Aventures Python" }
 

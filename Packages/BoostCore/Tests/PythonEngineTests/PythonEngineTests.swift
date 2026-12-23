@@ -1,4 +1,5 @@
 import BlockEngine
+import Localization
 import XCTest
 @testable import PythonEngine
 
@@ -274,6 +275,102 @@ final class PythonEngineTests: XCTestCase {
         XCTAssertEqual(found.map(\.0), ["for", "in", "12", "# oui", "robot", "son", "\"bip"])
         XCTAssertEqual(found.map(\.1), [.keyword, .keyword, .number, .comment, .builtin, .builtin, .string])
         XCTAssertEqual(CodeEditing.highlights(in: "\"\\").count, 1)
+    }
+
+    // MARK: - Anglais
+
+    private static let englishProgram = """
+        robot.forward(2)
+        robot.backward(seconds=1, speed=30)
+        robot.turn(0.5)
+        robot.drive(10, -20, 3)
+        robot.drive_degrees(50, 50, degrees=-90)
+        robot.motor(name="external", speed=500, seconds=1)
+        robot.start(motor="A")
+        robot.stop()
+        robot.light("off")
+        robot.light("Light Blue")
+        robot.sound("double beep")
+        robot.reset_rotation("B")
+        wait(0)
+        print(random(3, 3))
+        """
+
+    func testEnglishCommandsWorkInBothLanguages() async {
+        defer { AppLanguage.current = .french }
+        for language in AppLanguage.allCases {
+            AppLanguage.current = language
+            let robot = FakeRobot()
+            let state = await run(Self.englishProgram, on: robot)
+            XCTAssertNil(state.error, state.error?.message ?? "")
+            XCTAssertEqual(state.output, ["3"])
+            let calls = await robot.calls
+            XCTAssertEqual(calls, ["tank 50 50 2.0s", "tank -30 -30 1.0s", "tank 50 -50 0.5s", "tank 10 -20 3.0s", "tank 50 50 -90°",
+                                   "motor EXT 100 1.0s", "start A 50", "stop AB", "light off", "light lightBlue",
+                                   "sound doubleBeep", "reset B", "stopEverything"])
+        }
+    }
+
+    /// Un programme écrit avant le mode anglais marche encore quand l'app passe en anglais.
+    func testFrenchProgramsKeepWorkingInEnglish() async {
+        AppLanguage.current = .english
+        defer { AppLanguage.current = .french }
+        let robot = FakeRobot()
+        await robot.change {
+            $0.color = .red
+            $0.tiltX = 30
+        }
+        let state = await run("""
+        robot.avance(secondes=1, vitesse=20)
+        robot.lumiere("éteinte")
+        robot.moteur("externe", 10, 1)
+        attendre(0)
+        print(robot.couleur(), robot.color(), robot.penche("droite"), robot.tilted("right"), robot.tilt("left-right"), hasard(1, 1))
+        """, on: robot)
+        XCTAssertNil(state.error, state.error?.message ?? "")
+        XCTAssertEqual(state.output, ["rouge red True True 30 1"])
+        let calls = await robot.calls
+        XCTAssertEqual(calls, ["tank 20 20 1.0s", "light off", "motor EXT 10 1.0s", "stopEverything"])
+    }
+
+    func testVariablesMayUseEnglishNames() async {
+        await assertPrints("wait = 5\nrandom = 7\nprint(wait, random)", ["5 7"])
+    }
+
+    func testErrorsAreInEnglish() async {
+        AppLanguage.current = .english
+        defer { AppLanguage.current = .french }
+        func check(_ source: String, _ expected: String, line: UInt = #line) async {
+            let state = await run(source)
+            XCTAssertEqual(state.error?.errorDescription, expected, line: line)
+        }
+        await check("robot.forwad(1)", "Line 1: “forwad” does not exist for the robot. Did you mean “forward”?")
+        await check("counter = 1\nprint(conter)", "Line 2: I don't know “conter”. Did you mean “counter”?")
+        await check("forward(1)", "Line 1: write “robot.forward” to talk to the robot.")
+        await check("robot.forward(1, 2, 3)", "Line 1: “forward” accepts at most 2 values, and you give 3.")
+        await check("robot.forward(sped=2)", "Line 1: “forward” has no value called “sped”. Did you mean “speed”?")
+        await check("robot.forward(1, seconds=2)", "Line 1: “seconds” is given twice.")
+        await check("robot.forward(1, \"a\")", "Line 1: “speed” must be a number, not a text.")
+        await check("a = [1, 2]\nprint(a[4])", "Line 2: position 4 does not exist: there are 2 items, and we count from 0.")
+        await assertFails("robot.light(\"gren\")", line: 1, "the color “gren” does not exist. Possible choices: \"red\", \"orange\"")
+        await assertFails("for i in range(3)\n    print(i)", line: 1, "“:” is missing at the end of the “for” line.")
+    }
+
+    /// Les noms Python sont écrits à part des étiquettes des blocs : ils doivent rester d'accord.
+    func testPythonNamesMatchTheBlocks() {
+        defer { AppLanguage.current = .french }
+        for language in AppLanguage.allCases {
+            AppLanguage.current = language
+            XCTAssertEqual(PythonLibrary.lights.map { BlockOption($0.value.rawValue, $0.name) }, BlockCatalog.lightColorOptions)
+            XCTAssertEqual(PythonLibrary.sounds.map { BlockOption($0.value.rawValue, $0.name) }, BlockCatalog.soundOptions)
+            XCTAssertEqual(PythonLibrary.colors.map { BlockOption($0.value.rawValue, $0.name) }, BlockCatalog.detectedColorOptions)
+        }
+    }
+
+    func testEnglishHighlights() {
+        let text = "robot.forward(wait)\nforward"
+        let found = CodeEditing.highlights(in: text).map { (text as NSString).substring(with: $0.range) }
+        XCTAssertEqual(found, ["robot", "forward", "wait"])
     }
 }
 

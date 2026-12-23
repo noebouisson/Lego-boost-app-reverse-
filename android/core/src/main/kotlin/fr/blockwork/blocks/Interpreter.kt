@@ -1,5 +1,6 @@
 package fr.blockwork.blocks
 
+import fr.blockwork.i18n.tr
 import kotlin.coroutines.coroutineContext
 import kotlin.math.abs
 import kotlin.math.floor
@@ -41,9 +42,9 @@ data class ExecutionState(
 
 class EngineException(message: String) : Exception(message)
 
-private fun misplaced(opcode: Opcode) = EngineException("Le bloc « ${BlockCatalog.spec(opcode).name} » n'est pas à sa place.")
+private fun misplaced(opcode: Opcode) = EngineException(tr("Le bloc « ${BlockCatalog.spec(opcode).name} » n'est pas à sa place.", "The “${BlockCatalog.spec(opcode).name}” block is in the wrong place."))
 private fun missing(opcode: Opcode, key: String) =
-    EngineException("Le bloc « ${BlockCatalog.spec(opcode).name} » n'a pas de valeur pour « $key ».")
+    EngineException(tr("Le bloc « ${BlockCatalog.spec(opcode).name} » n'a pas de valeur pour « $key ».", "The “${BlockCatalog.spec(opcode).name}” block has no value for “$key”."))
 
 /**
  * Exécute un projet : un script par coroutine, tous en parallèle.

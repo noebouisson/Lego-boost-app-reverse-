@@ -87,6 +87,7 @@ import fr.blockwork.blocks.Project
 import fr.blockwork.blocks.Script
 import fr.blockwork.blocks.SequenceRef
 import fr.blockwork.blocks.Value
+import fr.blockwork.i18n.tr
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -150,7 +151,7 @@ fun BlockEditorScreen(app: AppModel, project: Project, store: DocumentStore<Proj
         }
         when (val prompt = editor.prompt) {
             is EditorPrompt.Number -> NumberPad(prompt, { editor.prompt = null }) { editor.setInput(prompt.block, prompt.key, Value.Num(it)) }
-            is EditorPrompt.NewVariable -> Question("Nouvelle variable", initialText = "", confirm = "Créer", onDismiss = { editor.prompt = null }) {
+            is EditorPrompt.NewVariable -> Question(tr("Nouvelle variable", "New variable"), initialText = "", confirm = tr("Créer", "Create"), onDismiss = { editor.prompt = null }) {
                 editor.chooseVariable(it, prompt.block, prompt.key)
             }
             null -> {}
@@ -166,14 +167,14 @@ fun TopBar(app: AppModel, level: AdventureLevel?, name: String, onRename: (Strin
     val rest = LocalRest.current
     Row(Modifier.fillMaxWidth().padding(16.dp, if (LocalCompact.current) 8.dp else 12.dp, 16.dp, 0.dp), Arrangement.spacedBy(12.dp),
         Alignment.CenterVertically) {
-        CircleButton(Icons.Rounded.GridView, "Retour", onClose)
+        CircleButton(Icons.Rounded.GridView, tr("Retour", "Back"), onClose)
         if (level != null) {
             Box(Modifier.height(48.dp).clip(CircleShape).background(Theme.panel).padding(horizontal = 18.dp), Alignment.Center) {
                 Text("${level.id}. ${level.title}", fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         } else {
             var field by remember { mutableStateOf(TextFieldValue(name)) }
-            NameField(field, "Nom du projet", {
+            NameField(field, tr("Nom du projet", "Project name"), {
                 field = it
                 onRename(it.text)
             }, Modifier.width(230.dp)) { rest.requestFocus() }
@@ -181,7 +182,7 @@ fun TopBar(app: AppModel, level: AdventureLevel?, name: String, onRename: (Strin
         Spacer(Modifier.weight(1f))
         extra()
         HubStatusButton(app, onHub)
-        Pill(if (isRunning) "Arrêter" else "Lancer", if (isRunning) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
+        Pill(if (isRunning) tr("Arrêter", "Stop") else tr("Lancer", "Run"), if (isRunning) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
             if (isRunning) Theme.danger else Theme.run, fontSize = 18) {
             // Le clavier cacherait le résultat.
             rest.requestFocus()
@@ -255,10 +256,10 @@ private fun startsSequence(script: Script) = script.blocks.firstOrNull()?.shape?
 @Composable
 private fun ZoomControls(editor: BlockEditor, modifier: Modifier) {
     Row(modifier.clip(CircleShape).background(Theme.panel), verticalAlignment = Alignment.CenterVertically) {
-        IconButton({ editor.zoom(editor.scale - 0.2f) }) { Icon(Icons.Rounded.Remove, "Réduire", tint = Color.White) }
-        Text("${(editor.scale * 100).roundToInt()} %", Modifier.clickable(onClickLabel = "Vue de départ", onClick = editor::resetView).padding(6.dp, 12.dp),
+        IconButton({ editor.zoom(editor.scale - 0.2f) }) { Icon(Icons.Rounded.Remove, tr("Réduire", "Zoom out"), tint = Color.White) }
+        Text("${(editor.scale * 100).roundToInt()} %", Modifier.clickable(onClickLabel = tr("Vue de départ", "Reset the view"), onClick = editor::resetView).padding(6.dp, 12.dp),
             fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        IconButton({ editor.zoom(editor.scale + 0.2f) }) { Icon(Icons.Rounded.Add, "Agrandir", tint = Color.White) }
+        IconButton({ editor.zoom(editor.scale + 0.2f) }) { Icon(Icons.Rounded.Add, tr("Agrandir", "Zoom in"), tint = Color.White) }
     }
 }
 
@@ -282,7 +283,7 @@ private fun TrashZone(editor: BlockEditor, modifier: Modifier) {
     val color by animateColorAsState(if (editor.isOverTrash) Theme.danger else Color.White.copy(alpha = 0.7f), label = "corbeille")
     Box(modifier.size(if (LocalCompact.current) 64.dp else 84.dp).onGloballyPositioned { editor.geometry.trash = it.boundsInRoot() }
         .background(color.copy(alpha = 0.15f), CircleShape).border(2.dp, color, CircleShape), Alignment.Center) {
-        Icon(Icons.Rounded.Delete, "Corbeille", Modifier.size(32.dp), tint = color)
+        Icon(Icons.Rounded.Delete, tr("Corbeille", "Trash"), Modifier.size(32.dp), tint = color)
     }
 }
 
@@ -302,7 +303,7 @@ private fun PaletteView(editor: BlockEditor) {
                 }
             }
             Spacer(Modifier.weight(1f))
-            if (!compact) Text("Glisse un bloc vers le haut, ou touche-le pour l'ajouter", color = Theme.faint, fontSize = 13.sp, maxLines = 1)
+            if (!compact) Text(tr("Glisse un bloc vers le haut, ou touche-le pour l'ajouter", "Drag a block up, or tap it to add it"), color = Theme.faint, fontSize = 13.sp, maxLines = 1)
         }
         key(category) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(14.dp, if (compact) 8.dp else 14.dp),
@@ -320,8 +321,8 @@ private fun Template(editor: BlockEditor, opcode: Opcode) {
     BlockView(remember { BlockCatalog.makeBlock(opcode) }, null, Modifier
         .onGloballyPositioned { position = it }
         .semantics {
-            contentDescription = "Bloc ${BlockCatalog.spec(opcode).name}"
-            onClick("Ajouter") {
+            contentDescription = tr("Bloc ${BlockCatalog.spec(opcode).name}", "${BlockCatalog.spec(opcode).name} block")
+            onClick(tr("Ajouter", "Add")) {
                 editor.addFromPalette(opcode)
                 true
             }
@@ -370,7 +371,7 @@ private fun NumberPad(prompt: EditorPrompt.Number, onDismiss: () -> Unit, onComm
     fun press(key: String) {
         text = when {
             key == "±" -> if (text.startsWith("-")) text.drop(1) else "-$text"
-            key == "," -> if ("," in text) text else if (text.isEmpty() || text == "-") text + "0," else "$text,"
+            key == Theme.decimalSeparator -> if (key in text) text else if (text.isEmpty() || text == "-") "${text}0$key" else text + key
             text.length < 9 -> text + key
             else -> text
         }
@@ -382,12 +383,12 @@ private fun NumberPad(prompt: EditorPrompt.Number, onDismiss: () -> Unit, onComm
                     Text(text.ifEmpty { Theme.format(prompt.value) }, color = if (text.isEmpty()) Theme.faint else Color.White,
                         fontSize = 30.sp, fontWeight = FontWeight.Bold)
                     if (prompt.min != null && prompt.max != null) {
-                        Text("de ${Theme.format(prompt.min)} à ${Theme.format(prompt.max)}", color = Theme.faint, fontSize = 14.sp)
+                        Text(tr("de ${Theme.format(prompt.min)} à ${Theme.format(prompt.max)}", "from ${Theme.format(prompt.min)} to ${Theme.format(prompt.max)}"), color = Theme.faint, fontSize = 14.sp)
                     }
                 }
-                IconButton({ text = text.dropLast(1) }) { Icon(Icons.AutoMirrored.Rounded.Backspace, "Effacer", tint = Color.White) }
+                IconButton({ text = text.dropLast(1) }) { Icon(Icons.AutoMirrored.Rounded.Backspace, tr("Effacer", "Erase"), tint = Color.White) }
             }
-            for (row in listOf("789", "456", "123", "±0,")) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+            for (row in listOf("789", "456", "123", "±0${Theme.decimalSeparator}")) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
                 for (key in row) Box(Modifier.weight(1f).height(keyHeight).clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.12f))
                     .clickable { press(key.toString()) }, Alignment.Center) {
                     Text(key.toString(), fontSize = 22.sp, fontWeight = FontWeight.SemiBold)

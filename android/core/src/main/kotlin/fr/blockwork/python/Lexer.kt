@@ -1,5 +1,7 @@
 package fr.blockwork.python
 
+import fr.blockwork.i18n.tr
+
 internal sealed interface Token {
     data class Name(val text: String) : Token
     data class Keyword(val text: String) : Token
@@ -63,7 +65,7 @@ internal class Lexer private constructor(source: String, private var line: Int) 
                 else -> readOperator()
             }
         }
-        open.lastOrNull()?.let { (symbol, line) -> fail("la parenthèse « $symbol » n'est pas refermée.", line) }
+        open.lastOrNull()?.let { (symbol, line) -> fail(tr("la parenthèse « $symbol » n'est pas refermée.", "the bracket “$symbol” is not closed."), line) }
         if (tokens.isNotEmpty() && tokens.last().token != Token.Newline) add(Token.Newline)
         repeat(indents.size - 1) { add(Token.Dedent) }
         add(Token.End)
@@ -99,7 +101,7 @@ internal class Lexer private constructor(source: String, private var line: Int) 
             add(Token.Dedent)
         }
         if (width != indents.last()) {
-            fail("le décalage de cette ligne ne correspond à aucun bloc. Aligne-la avec les autres.", line)
+            fail(tr("le décalage de cette ligne ne correspond à aucun bloc. Aligne-la avec les autres.", "the indentation of this line matches no block. Line it up with the others."), line)
         }
     }
 
@@ -113,8 +115,8 @@ internal class Lexer private constructor(source: String, private var line: Int) 
                 add(Token.Formatted(readString(raw = true)))
             word in Keywords.supported -> add(Token.Keyword(word))
             word in Keywords.unsupported -> {
-                val extra = if (word == "import" || word == "from") " Le robot est déjà là, pas besoin d'importer." else ""
-                fail("« $word » n'existe pas dans ce Python.$extra", line)
+                val extra = if (word == "import" || word == "from") tr(" Le robot est déjà là, pas besoin d'importer.", " The robot is already here, no need to import.") else ""
+                fail(tr("« $word » n'existe pas dans ce Python.$extra", "“$word” does not exist in this Python.$extra"), line)
             }
             else -> add(Token.Name(word))
         }
@@ -132,10 +134,10 @@ internal class Lexer private constructor(source: String, private var line: Int) 
             } else if (c != '_') break
             index++
         }
-        at()?.let { if (it.isLetter()) fail("un nom ne peut pas commencer par un chiffre : « $number$it… ».", line) }
+        at()?.let { if (it.isLetter()) fail(tr("un nom ne peut pas commencer par un chiffre : « $number$it… ».", "a name can't start with a digit: “$number$it…”."), line) }
         val token = if (isDecimal) number.toString().toDoubleOrNull()?.takeIf { it.isFinite() }?.let(Token::Decimal)
         else number.toString().toLongOrNull()?.let(Token::Integer)
-        add(token ?: fail("le nombre « $number » n'est pas valide ou est trop grand.", line))
+        add(token ?: fail(tr("le nombre « $number » n'est pas valide ou est trop grand.", "the number “$number” is not valid or is too big."), line))
     }
 
     /** Avec `raw`, les échappements sont gardés pour être lus après le découpage des accolades. */
@@ -143,13 +145,13 @@ internal class Lexer private constructor(source: String, private var line: Int) 
         // Les guillemets typographiques du clavier valent des guillemets droits.
         val closers = if (at()!! in DOUBLE_QUOTES) DOUBLE_QUOTES else SINGLE_QUOTES
         if (at(1)?.let { it in closers } == true && at(2)?.let { it in closers } == true) {
-            fail("les textes sur plusieurs lignes (trois guillemets) n'existent pas dans ce Python.", line)
+            fail(tr("les textes sur plusieurs lignes (trois guillemets) n'existent pas dans ce Python.", "texts on several lines (triple quotes) do not exist in this Python."), line)
         }
         index++
         val result = StringBuilder()
         while (true) {
             val c = at()
-            if (c == null || c == '\n') fail("il manque un guillemet à la fin du texte.", line)
+            if (c == null || c == '\n') fail(tr("il manque un guillemet à la fin du texte.", "a quote is missing at the end of the text."), line)
             index++
             if (c in closers) return result.toString()
             val next = at()
@@ -163,14 +165,14 @@ internal class Lexer private constructor(source: String, private var line: Int) 
     private fun readOperator() {
         val c = at()!!
         val symbol = operators.firstOrNull { text.startsWith(it, index) } ?: when (c) {
-            ';' -> fail("écris une seule instruction par ligne, sans « ; ».", line)
-            '{', '}' -> fail("les accolades n'existent pas dans ce Python. Pour un bloc, décale les lignes.", line)
-            '!' -> fail("pour dire « différent », écris « != ». Pour dire « non », écris « not ».", line)
-            else -> fail("le signe « $c » n'est pas reconnu.", line)
+            ';' -> fail(tr("écris une seule instruction par ligne, sans « ; ».", "write one instruction per line, without “;”."), line)
+            '{', '}' -> fail(tr("les accolades n'existent pas dans ce Python. Pour un bloc, décale les lignes.", "curly brackets do not exist in this Python. For a block, indent the lines."), line)
+            '!' -> fail(tr("pour dire « différent », écris « != ». Pour dire « non », écris « not ».", "to say “different”, write “!=”. To say “not”, write “not”."), line)
+            else -> fail(tr("le signe « $c » n'est pas reconnu.", "the sign “$c” is not recognized."), line)
         }
         if (c == '(' || c == '[') open += c to line
         else if (c == ')' || c == ']') {
-            if (open.lastOrNull()?.first != (if (c == ')') '(' else '[')) fail("il y a un « $symbol » en trop.", line)
+            if (open.lastOrNull()?.first != (if (c == ')') '(' else '[')) fail(tr("il y a un « $symbol » en trop.", "there is an extra “$symbol”."), line)
             open.removeAt(open.size - 1)
         }
         index += symbol.length

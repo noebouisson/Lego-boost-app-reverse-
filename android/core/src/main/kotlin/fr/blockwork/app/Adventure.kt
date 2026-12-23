@@ -10,6 +10,7 @@ import fr.blockwork.blocks.Script
 import fr.blockwork.blocks.SensorSnapshot
 import fr.blockwork.blocks.SoundId
 import fr.blockwork.blocks.allIds
+import fr.blockwork.i18n.tr
 import java.io.File
 import java.io.IOException
 import kotlinx.serialization.Serializable
@@ -99,12 +100,11 @@ class AdventureLevel(
 class AdventureWorld(val id: Int, val title: String, val levels: List<AdventureLevel>)
 
 /** Aventure en blocs ou en Python : chacune a sa carte et ses étoiles. */
-enum class AdventureTrack(
+enum class AdventureTrack(val folderName: String) {
+    BLOCKS("Aventures"), PYTHON("Aventures Python");
+
     /** Unité de taille d'un programme. */
-    val sizeUnit: String,
-    val folderName: String,
-) {
-    BLOCKS("bloc", "Aventures"), PYTHON("ligne", "Aventures Python");
+    val sizeUnit get() = if (this == BLOCKS) tr("bloc", "block") else tr("ligne", "line")
 
     val worlds get() = if (this == BLOCKS) AdventureCatalog.worlds else PythonCatalog.worlds
     val levels get() = if (this == BLOCKS) AdventureCatalog.levels else PythonCatalog.levels

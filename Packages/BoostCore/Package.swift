@@ -11,13 +11,14 @@ let package = Package(
         .library(name: "AppCore", targets: ["AppCore"]),
     ],
     targets: [
-        .target(name: "HubLink"),
-        .target(name: "BlockEngine"),
+        .target(name: "Localization"),
+        .target(name: "HubLink", dependencies: ["Localization"]),
+        .target(name: "BlockEngine", dependencies: ["Localization"]),
         .target(name: "PythonEngine", dependencies: ["BlockEngine"]),
         .target(name: "AppCore", dependencies: ["HubLink", "BlockEngine", "PythonEngine"]),
         .testTarget(name: "HubLinkTests", dependencies: ["HubLink"]),
         .testTarget(name: "BlockEngineTests", dependencies: ["BlockEngine"]),
-        .testTarget(name: "PythonEngineTests", dependencies: ["PythonEngine"]),
+        .testTarget(name: "PythonEngineTests", dependencies: ["Localization", "PythonEngine"]),
         .testTarget(name: "AppCoreTests", dependencies: ["AppCore"]),
     ]
 )

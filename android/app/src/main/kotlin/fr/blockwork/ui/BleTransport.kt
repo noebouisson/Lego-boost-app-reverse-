@@ -30,6 +30,7 @@ import fr.blockwork.hub.HubTransport
 import fr.blockwork.hub.Lwp
 import fr.blockwork.hub.TransportEvent
 import fr.blockwork.hub.TransportState
+import fr.blockwork.i18n.tr
 import java.util.UUID
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -117,20 +118,20 @@ class BleTransport(private val context: Context) : HubTransport {
         val adapter = adapter
         when {
             adapter == null || !context.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE) ->
-                unavailable("Cet appareil ne prend pas en charge le Bluetooth Low Energy.")
+                unavailable(tr("Cet appareil ne prend pas en charge le Bluetooth Low Energy.", "This device does not support Bluetooth Low Energy."))
             permissions().any { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED } ->
-                unavailable("L'accès au Bluetooth n'est pas autorisé pour cette app.")
-            !adapter.isEnabled -> unavailable("Le Bluetooth est désactivé.")
+                unavailable(tr("L'accès au Bluetooth n'est pas autorisé pour cette app.", "This app is not allowed to use Bluetooth."))
+            !adapter.isEnabled -> unavailable(tr("Le Bluetooth est désactivé.", "Bluetooth is turned off."))
             Build.VERSION.SDK_INT < Build.VERSION_CODES.S &&
                 !LocationManagerCompat.isLocationEnabled(context.getSystemService(LocationManager::class.java)) ->
-                unavailable("Active la localisation : cet Android en a besoin pour chercher le hub.")
+                unavailable(tr("Active la localisation : cet Android en a besoin pour chercher le hub.", "Turn on location: this version of Android needs it to look for the hub."))
             device != null -> {
                 if (characteristic != null) return
                 emit(TransportState.Reconnecting)
                 connect(waits = true)
             }
             !isScanning -> {
-                val scanner = adapter.bluetoothLeScanner ?: return unavailable("Le Bluetooth est désactivé.")
+                val scanner = adapter.bluetoothLeScanner ?: return unavailable(tr("Le Bluetooth est désactivé.", "Bluetooth is turned off."))
                 emit(TransportState.Scanning)
                 isScanning = true
                 scanner.startScan(listOf(ScanFilter.Builder().setServiceUuid(ParcelUuid(service)).build()),
@@ -191,7 +192,7 @@ class BleTransport(private val context: Context) : HubTransport {
 
         override fun onScanFailed(errorCode: Int) = onHandler {
             isScanning = false
-            if (wantsConnection) unavailable("La recherche Bluetooth a échoué (code $errorCode). Réessaie dans 30 secondes.")
+            if (wantsConnection) unavailable(tr("La recherche Bluetooth a échoué (code $errorCode). Réessaie dans 30 secondes.", "The Bluetooth search failed (code $errorCode). Try again in 30 seconds."))
         }
     }
 

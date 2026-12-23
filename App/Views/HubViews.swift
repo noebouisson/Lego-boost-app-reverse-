@@ -1,3 +1,4 @@
+import AppCore
 import BlockEngine
 import HubLink
 import SwiftUI
@@ -17,7 +18,7 @@ struct HubStatusButton: View {
                         .fill(app.hub.isConnected ? Color.green : Color.gray)
                         .frame(width: 12, height: 12)
                 }
-                Text(app.hub.isConnected ? app.connectionText : (app.isConnecting ? "Recherche…" : "Connecter"))
+                Text(app.hub.isConnected ? app.connectionText : (app.isConnecting ? tr("Recherche…", "Searching…") : tr("Connecter", "Connect")))
                     .font(.system(size: 15, weight: .bold, design: .rounded))
                     .lineLimit(1)
                 if app.mode == .simulated {
@@ -65,17 +66,17 @@ struct ConnectionSheet: View {
                     }
                     .pickerStyle(.segmented)
                     if app.mode == .real {
-                        Text("Allume le hub en appuyant sur son bouton, puis touche « Connecter ».")
+                        Text(tr("Allume le hub en appuyant sur son bouton, puis touche « Connecter ».", "Turn the hub on by pressing its button, then tap “Connect”."))
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     } else {
-                        Text("Aucun matériel requis : un faux hub exécute les commandes et les journalise.")
+                        Text(tr("Aucun matériel requis : un faux hub exécute les commandes et les journalise.", "No hardware needed: a pretend hub runs the commands and logs them."))
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
                 }
 
-                Section("État") {
+                Section(tr("État", "Status")) {
                     HStack {
                         Text(app.connectionText)
                         Spacer()
@@ -85,9 +86,9 @@ struct ConnectionSheet: View {
                         }
                     }
                     if app.hub.isConnected || app.isConnecting {
-                        Button("Déconnecter", role: .destructive) { app.disconnect() }
+                        Button(tr("Déconnecter", "Disconnect"), role: .destructive) { app.disconnect() }
                     } else {
-                        Button("Connecter") { app.connect() }
+                        Button(tr("Connecter", "Connect")) { app.connect() }
                     }
                     if app.hub.isConnected {
                         sensorSummary
@@ -96,26 +97,26 @@ struct ConnectionSheet: View {
 
                 if app.mode == .simulated, app.hub.isConnected {
                     SimulatorControls()
-                    Section("Commandes reçues par le faux hub") {
+                    Section(tr("Commandes reçues par le faux hub", "Commands received by the pretend hub")) {
                         logLines(app.simulatorLog.suffix(30).reversed().map { $0 })
                     }
                 }
 
-                Section("Journal") {
+                Section(tr("Journal", "Log")) {
                     let lines = app.log
                         .filter { $0.kind == .info || $0.kind == .warning }
                         .suffix(30)
                         .reversed()
                         .map { ($0.kind == .warning ? "⚠︎ " : "") + $0.text }
                     logLines(lines)
-                    Button("Effacer les journaux") { app.clearLogs() }
+                    Button(tr("Effacer les journaux", "Clear the logs")) { app.clearLogs() }
                 }
             }
             .navigationTitle("Hub")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Fermer") { dismiss() }
+                    Button(tr("Fermer", "Close")) { dismiss() }
                 }
             }
         }
@@ -127,25 +128,30 @@ struct ConnectionSheet: View {
 
     private var sensorSummary: some View {
         let hub = app.hub
-        let color = hub.color.map { String(describing: $0) } ?? "aucune"
-        let distance = hub.distance.map(String.init) ?? "rien en vue"
+        let color = hub.color.map(Self.label) ?? tr("aucune", "none")
+        let distance = hub.distance.map(String.init) ?? tr("rien en vue", "nothing in sight")
         return VStack(alignment: .leading, spacing: 4) {
-            Text("Couleur : \(color) · Distance : \(distance)")
-            Text("Inclinaison : \(hub.tiltX)° / \(hub.tiltY)° · Bouton : \(hub.buttonPressed ? "pressé" : "relâché")")
-            Text("Moteurs : A \(position(.motorA)) · B \(position(.motorB)) · externe \(position(.motorExternal))")
+            Text(tr("Couleur : \(color) · Distance : \(distance)", "Color: \(color) · Distance: \(distance)"))
+            Text(tr("Inclinaison : \(hub.tiltX)° / \(hub.tiltY)° · Bouton : \(hub.buttonPressed ? tr("pressé", "pressed") : tr("relâché", "released"))", "Tilt: \(hub.tiltX)° / \(hub.tiltY)° · Button: \(hub.buttonPressed ? tr("pressé", "pressed") : tr("relâché", "released"))"))
+            Text(tr("Moteurs : A \(position(.motorA)) · B \(position(.motorB)) · externe \(position(.motorExternal))", "Motors: A \(position(.motorA)) · B \(position(.motorB)) · external \(position(.motorExternal))"))
         }
         .font(.footnote.monospacedDigit())
         .foregroundStyle(.secondary)
     }
 
+    private static func label(_ color: SensorColor) -> String {
+        let id = String(describing: color)
+        return BlockCatalog.detectedColorOptions.first { $0.id == id }?.label ?? id
+    }
+
     private func position(_ port: LogicalPort) -> String {
-        app.hub.motorPosition(port).map { "\($0)°" } ?? "absent"
+        app.hub.motorPosition(port).map { "\($0)°" } ?? tr("absent", "missing")
     }
 
     @ViewBuilder
     private func logLines(_ lines: [String]) -> some View {
         if lines.isEmpty {
-            Text("Rien pour l'instant.").font(.footnote).foregroundStyle(.secondary)
+            Text(tr("Rien pour l'instant.", "Nothing yet.")).font(.footnote).foregroundStyle(.secondary)
         } else {
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                 Text(line).font(.system(size: 12, design: .monospaced))
@@ -165,9 +171,9 @@ struct SimulatorControls: View {
     @State private var tiltY = 0.0
 
     var body: some View {
-        Section("Capteurs simulés") {
+        Section(tr("Capteurs simulés", "Simulated sensors")) {
             HStack(spacing: 10) {
-                Text("Couleur")
+                Text(tr("Couleur", "Color"))
                 Spacer()
                 colorButton(nil)
                 ForEach(SensorColor.allCases, id: \.self) { item in
@@ -175,7 +181,7 @@ struct SimulatorControls: View {
                 }
             }
 
-            Toggle("Objet devant le capteur", isOn: $hasObject)
+            Toggle(tr("Objet devant le capteur", "Object in front of the sensor"), isOn: $hasObject)
             if hasObject {
                 HStack {
                     Text("Distance \(Int(distance))")
@@ -184,18 +190,18 @@ struct SimulatorControls: View {
             }
 
             HStack {
-                Text("Penché gauche-droite \(Int(tiltX))°").frame(width: 230, alignment: .leading)
+                Text(tr("Penché gauche-droite \(Int(tiltX))°", "Tilt left-right \(Int(tiltX))°")).frame(width: 230, alignment: .leading)
                 Slider(value: $tiltX, in: -90...90, step: 5)
             }
             HStack {
-                Text("Penché avant-arrière \(Int(tiltY))°").frame(width: 230, alignment: .leading)
+                Text(tr("Penché avant-arrière \(Int(tiltY))°", "Tilt front-back \(Int(tiltY))°")).frame(width: 230, alignment: .leading)
                 Slider(value: $tiltY, in: -90...90, step: 5)
             }
 
             HStack {
-                Button("Appuyer sur le bouton") { app.simulateButtonPress() }
+                Button(tr("Appuyer sur le bouton", "Press the button")) { app.simulateButtonPress() }
                 Spacer()
-                Button("Secouer") { app.simulateShake(restingX: Int(tiltX), restingY: Int(tiltY)) }
+                Button(tr("Secouer", "Shake")) { app.simulateShake(restingX: Int(tiltX), restingY: Int(tiltY)) }
             }
             .buttonStyle(.bordered)
         }

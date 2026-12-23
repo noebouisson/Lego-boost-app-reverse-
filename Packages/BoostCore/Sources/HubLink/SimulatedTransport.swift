@@ -1,4 +1,5 @@
 import Foundation
+import Localization
 
 /// Faux hub : répond avec de vrais octets du protocole et journalise les commandes.
 /// Sert au simulateur Xcode et aux tests unitaires.
@@ -11,7 +12,7 @@ public final class SimulatedTransport: HubTransport, @unchecked Sendable {
         public var fullSpeedDegreesPerSecond: Double = 900
         public var hasVisionSensor = true
         public var hasExternalMotor = true
-        public var name = "Hub simulé"
+        public var name = tr("Hub simulé", "Simulated hub")
         public init() {}
     }
 
@@ -146,7 +147,7 @@ actor SimulatedHub {
         try? await Task.sleep(nanoseconds: nanoseconds(0.2))
         connected = true
         output.yield(.state(.connected(name: configuration.name)))
-        log.send("Connexion au faux hub")
+        log.send(tr("Connexion au faux hub", "Connected to the pretend hub"))
 
         attach(Self.portA, .internalMotorTacho)
         attach(Self.portB, .internalMotorTacho)
@@ -164,7 +165,7 @@ actor SimulatedHub {
         lastReported.removeAll()
         batteryUpdates = false
         buttonUpdates = false
-        if connected { log.send("Déconnexion du faux hub") }
+        if connected { log.send(tr("Déconnexion du faux hub", "Disconnected from the pretend hub")) }
         connected = false
         output.yield(.state(.idle))
     }
@@ -269,9 +270,9 @@ actor SimulatedHub {
                 return sendError(MessageType.portOutputCommand.rawValue, 0x06)
             }
             if payload[0] == 0 {
-                log.send("LED : couleur n° \(payload[1])")
+                log.send(tr("LED : couleur n° \(payload[1])", "LED: color no. \(payload[1])"))
             } else {
-                log.send("LED : données mode \(payload[0]) = \(Data(payload.dropFirst()).hexString)")
+                log.send(tr("LED : données mode \(payload[0]) = \(Data(payload.dropFirst()).hexString)", "LED: data mode \(payload[0]) = \(Data(payload.dropFirst()).hexString)"))
             }
             feedback(port, [.completed, .idle])
             return
@@ -294,16 +295,16 @@ actor SimulatedHub {
         case .writeDirectModeData where payload.count >= 2 && payload[0] == 0:
             let power = Int8(bitPattern: payload[1])
             if power == MotorPower.brake || power == MotorPower.float {
-                log.send("\(name) : arrêt (\(power == MotorPower.brake ? "frein" : "roue libre"))")
+                log.send(tr("\(name) : arrêt (\(power == MotorPower.brake ? tr("frein", "brake") : tr("roue libre", "coast")))", "\(name): stop (\(power == MotorPower.brake ? tr("frein", "brake") : tr("roue libre", "coast")))"))
                 startMotion(port: port, left: 0, right: 0, limit: .indefinite)
             } else {
-                log.send("\(name) : puissance \(power) %")
+                log.send(tr("\(name) : puissance \(power) %", "\(name): power \(power)%"))
                 startMotion(port: port, left: Double(power), right: Double(power), limit: .indefinite)
             }
 
         case .writeDirectModeData where payload.count >= 5 && payload[0] == DefaultMode.motorPosition:
             let value = i32(1)
-            log.send("\(name) : position remise à \(value)°")
+            log.send(tr("\(name) : position remise à \(value)°", "\(name): position reset to \(value)°"))
             startMotion(port: port, left: 0, right: 0, limit: .indefinite)
             for member in motorMembers(of: port) ?? [] {
                 positions[member] = Double(value)
@@ -311,34 +312,34 @@ actor SimulatedHub {
             }
 
         case .startSpeed where payload.count >= 3 && !dual:
-            log.send("\(name) : vitesse \(Int(s8(0))) %")
+            log.send(tr("\(name) : vitesse \(Int(s8(0))) %", "\(name): speed \(Int(s8(0)))%"))
             startMotion(port: port, left: s8(0), right: s8(0), limit: .indefinite)
 
         case .startSpeedDual where payload.count >= 4 && dual:
-            log.send("\(name) : vitesses \(Int(s8(0))) % et \(Int(s8(1))) %")
+            log.send(tr("\(name) : vitesses \(Int(s8(0))) % et \(Int(s8(1))) %", "\(name): speeds \(Int(s8(0)))% and \(Int(s8(1)))%"))
             startMotion(port: port, left: s8(0), right: s8(1), limit: .indefinite)
 
         case .startSpeedForTime where payload.count >= 6 && !dual:
-            log.send("\(name) : vitesse \(Int(s8(2))) % pendant \(Int(u16(0))) ms")
+            log.send(tr("\(name) : vitesse \(Int(s8(2))) % pendant \(Int(u16(0))) ms", "\(name): speed \(Int(s8(2)))% for \(Int(u16(0))) ms"))
             startMotion(port: port, left: s8(2), right: s8(2), limit: .seconds(u16(0) / 1000))
 
         case .startSpeedForTimeDual where payload.count >= 7 && dual:
-            log.send("\(name) : vitesses \(Int(s8(2))) % et \(Int(s8(3))) % pendant \(Int(u16(0))) ms")
+            log.send(tr("\(name) : vitesses \(Int(s8(2))) % et \(Int(s8(3))) % pendant \(Int(u16(0))) ms", "\(name): speeds \(Int(s8(2)))% and \(Int(s8(3)))% for \(Int(u16(0))) ms"))
             startMotion(port: port, left: s8(2), right: s8(3), limit: .seconds(u16(0) / 1000))
 
         case .startSpeedForDegrees where payload.count >= 8 && !dual:
-            log.send("\(name) : vitesse \(Int(s8(4))) % sur \(i32(0))°")
+            log.send(tr("\(name) : vitesse \(Int(s8(4))) % sur \(i32(0))°", "\(name): speed \(Int(s8(4)))% over \(i32(0))°"))
             startMotion(port: port, left: s8(4), right: s8(4), limit: .degrees(Double(i32(0))))
 
         case .startSpeedForDegreesDual where payload.count >= 9 && dual:
-            log.send("\(name) : vitesses \(Int(s8(4))) % et \(Int(s8(5))) % sur \(i32(0))°")
+            log.send(tr("\(name) : vitesses \(Int(s8(4))) % et \(Int(s8(5))) % sur \(i32(0))°", "\(name): speeds \(Int(s8(4)))% and \(Int(s8(5)))% over \(i32(0))°"))
             startMotion(port: port, left: s8(4), right: s8(5), limit: .degrees(Double(i32(0))))
 
         case .gotoAbsolutePosition where payload.count >= 8 && !dual:
             let target = Double(i32(0))
             let current = positions[port] ?? 0
             let speed = abs(s8(4)) * (target >= current ? 1 : -1)
-            log.send("\(name) : aller à \(Int(target))° à \(Int(abs(s8(4)))) %")
+            log.send(tr("\(name) : aller à \(Int(target))° à \(Int(abs(s8(4)))) %", "\(name): go to \(Int(target))° at \(Int(abs(s8(4))))%"))
             startMotion(port: port, left: speed, right: speed, limit: .degrees(abs(target - current)))
 
         default:
@@ -497,10 +498,10 @@ actor SimulatedHub {
 
     private func portName(_ port: UInt8) -> String {
         switch port {
-        case Self.portA: return "Moteur A"
-        case Self.portB: return "Moteur B"
-        case Self.portAB: return "Moteurs A+B"
-        case Self.portExternal: return "Moteur externe"
+        case Self.portA: return tr("Moteur A", "Motor A")
+        case Self.portB: return tr("Moteur B", "Motor B")
+        case Self.portAB: return tr("Moteurs A+B", "Motors A+B")
+        case Self.portExternal: return tr("Moteur externe", "External motor")
         default: return "Port \(port)"
         }
     }

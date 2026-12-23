@@ -1,6 +1,7 @@
 package fr.blockwork.python
 
 import fr.blockwork.blocks.RobotDevice
+import fr.blockwork.i18n.tr
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
@@ -25,7 +26,7 @@ import kotlinx.coroutines.withContext
 
 /** Problème à montrer à l'utilisateur. */
 data class PythonError(val line: Int?, val text: String) {
-    val message get() = line?.let { "Ligne $it : $text" } ?: text
+    val message get() = line?.let { tr("Ligne $it : $text", "Line $it: $text") } ?: text
 }
 
 /** État d'un programme Python, pour l'affichage. */
@@ -81,7 +82,7 @@ class PythonRunner(private val device: RobotDevice) {
         } catch (error: PythonException) {
             failure = PythonError(error.line, error.text)
         } catch (_: StackOverflowError) {
-            failure = PythonError(machine?.line, "trop de choses imbriquées. Découpe en plusieurs lignes.")
+            failure = PythonError(machine?.line, tr("trop de choses imbriquées. Découpe en plusieurs lignes.", "too many things inside each other. Split it into several lines."))
         } catch (error: Exception) {
             failure = PythonError(machine?.line, error.message ?: error.toString())
         }

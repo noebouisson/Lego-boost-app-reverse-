@@ -1,5 +1,7 @@
 package fr.blockwork.hub
 
+import fr.blockwork.i18n.tr
+import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -22,7 +24,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.math.abs
 
 /** Journal qui garde ses dernières lignes pour les nouveaux abonnés, sans jamais bloquer l'émetteur. */
 fun <T> logFlow() = MutableSharedFlow<T>(replay = 200, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -138,7 +139,7 @@ class HubSession(private val transport: HubTransport) {
     }
 
     private fun virtualPort(): Int? = current.portId(LogicalPort.MOTOR_AB).also {
-        if (it == null) warn("Port virtuel A+B absent : commandes envoyées séparément à A et B.")
+        if (it == null) warn(tr("Port virtuel A+B absent : commandes envoyées séparément à A et B.", "Virtual port A+B is missing: commands are sent separately to A and B."))
     }
 
     // MARK: Moteurs, commandes immédiates
@@ -200,7 +201,7 @@ class HubSession(private val transport: HubTransport) {
         try {
             transmit(data)
             return withTimeoutOrNull(timeout) { waiter.result.await() } ?: run {
-                warn("Aucun Feedback du port $port dans le délai prévu : la commande est considérée terminée.")
+                warn(tr("Aucun Feedback du port $port dans le délai prévu : la commande est considérée terminée.", "No feedback from port $port in time: the command is considered finished."))
                 CommandOutcome.TIMED_OUT
             }
         } finally {
@@ -252,7 +253,7 @@ class HubSession(private val transport: HubTransport) {
                 try {
                     handleMessage(Decoder.decode(event.bytes))
                 } catch (error: DecodingException) {
-                    warn("Message illisible (${error.message}) : ${event.bytes.hex()}")
+                    warn(tr("Message illisible (${error.message}) : ${event.bytes.hex()}", "Unreadable message (${error.message}): ${event.bytes.hex()}"))
                 }
             }
         }
@@ -262,12 +263,12 @@ class HubSession(private val transport: HubTransport) {
         val wasConnected = current.isConnected
         if (connection is TransportState.Connected) {
             current = current.copy(connection = connection)
-            info("Connecté au hub.")
+            info(tr("Connecté au hub.", "Connected to the hub."))
             // Abonnements aux propriétés du hub (doc §3.5).
             transmit(Encoder.hubProperty(HubProperty.BATTERY, PropertyOperation.ENABLE_UPDATES))
             transmit(Encoder.hubProperty(HubProperty.BUTTON, PropertyOperation.ENABLE_UPDATES))
         } else {
-            if (wasConnected) info("Hub déconnecté.")
+            if (wasConnected) info(tr("Hub déconnecté.", "Hub disconnected."))
             // Seul le compteur de secousses survit, pour ne jamais reculer.
             current = HubState(connection = connection, shakeCount = current.shakeCount)
             inputModes.clear()
@@ -283,20 +284,20 @@ class HubSession(private val transport: HubTransport) {
                 message.buttonPressed?.let { current = current.copy(buttonPressed = it) }
             }
             is Message.Action -> {
-                if (message.action == HubAction.WILL_SWITCH_OFF) info("Le hub s'éteint.")
-                if (message.action == HubAction.WILL_DISCONNECT) info("Le hub se déconnecte.")
+                if (message.action == HubAction.WILL_SWITCH_OFF) info(tr("Le hub s'éteint.", "The hub is turning off."))
+                if (message.action == HubAction.WILL_DISCONNECT) info(tr("Le hub se déconnecte.", "The hub is disconnecting."))
             }
-            is Message.Alert -> if (message.payload == 0xFF) warn("Alerte du hub, type ${message.type}.")
+            is Message.Alert -> if (message.payload == 0xFF) warn(tr("Alerte du hub, type ${message.type}.", "Hub alert, type ${message.type}."))
             is Message.Detached -> detach(message.port)
             is Message.Attached -> attach(message)
             is Message.AttachedVirtual -> {
-                info("Port virtuel ${message.port} : ports ${message.portA} et ${message.portB}.")
+                info(tr("Port virtuel ${message.port} : ports ${message.portA} et ${message.portB}.", "Virtual port ${message.port}: ports ${message.portA} and ${message.portB}."))
                 current = current.copy(devices = current.devices + (message.port to
                     AttachedDevice(message.port, message.ioType, setOf(message.portA, message.portB))))
             }
             // 0x01 et 0x02 sont des accusés de réception (doc §3.9.2).
             is Message.HubErrorMessage -> if (message.code > 0x02) {
-                warn("Erreur du hub : commande 0x%02X, code 0x%02X.".format(message.commandType, message.code))
+                warn(tr("Erreur du hub : commande 0x%02X, code 0x%02X.", "Hub error: command 0x%02X, code 0x%02X.").format(message.commandType, message.code))
             }
             is Message.PortInformation -> for (mode in 0 until message.modeCount) {
                 transmit(Encoder.portModeNameRequest(message.port, mode))
@@ -305,14 +306,14 @@ class HubSession(private val transport: HubTransport) {
             is Message.PortValue -> handleValue(message.port, message.payload)
             is Message.InputFormat -> inputModes[message.port] = message.mode
             is Message.OutputFeedback -> message.ports.forEach { (port, flags) -> handleFeedback(port, flags) }
-            is Message.Unknown -> info("Message ignoré, type 0x%02X.".format(message.type))
+            is Message.Unknown -> info(tr("Message ignoré, type 0x%02X.", "Message ignored, type 0x%02X.").format(message.type))
         }
     }
 
     private fun attach(message: Message.Attached) {
         val port = message.port
         current = current.copy(devices = current.devices + (port to AttachedDevice(port, message.ioType)))
-        info("Port $port : ${IoType.describe(message.ioType)}.")
+        info(tr("Port $port : ${IoType.describe(message.ioType)}.", "Port $port: ${IoType.describe(message.ioType)}."))
         val mode = DefaultMode.forType(message.ioType) ?: return
         inputModes[port] = mode
         transmit(Encoder.portInputFormatSetup(port, mode, if (IoType.isMotor(message.ioType)) MOTOR_POSITION_DELTA else 1, true))
@@ -326,16 +327,16 @@ class HubSession(private val transport: HubTransport) {
         current = current.copy(devices = current.devices - port, motorPositions = current.motorPositions - port)
         if (removed?.ioType == IoType.VISION_SENSOR) current = current.copy(color = null, distance = null)
         resolve(port, CommandOutcome.DISCARDED)
-        info("Port $port : appareil débranché.")
+        info(tr("Port $port : appareil débranché.", "Port $port: device unplugged."))
     }
 
     private fun checkModeName(port: Int, mode: Int, name: String) {
-        info("Port $port, mode $mode : « $name »")
+        info(tr("Port $port, mode $mode : « $name »", "Port $port, mode $mode: “$name”"))
         val type = current.devices[port]?.ioType ?: return
         val expected = DefaultMode.expectedName(type) ?: return
         if (mode == DefaultMode.forType(type) && name.trim() != expected) {
-            warn("Port $port : le mode $mode s'appelle « $name » au lieu de « $expected ». " +
-                "Les valeurs de ce capteur risquent d'être mal interprétées.")
+            warn(tr("Port $port : le mode $mode s'appelle « $name » au lieu de « $expected ». ", "Port $port: mode $mode is called “$name” instead of “$expected”. ") +
+                tr("Les valeurs de ce capteur risquent d'être mal interprétées.", "The values of this sensor may be misread."))
         }
     }
 

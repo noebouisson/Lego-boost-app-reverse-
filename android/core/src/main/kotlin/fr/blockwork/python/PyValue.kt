@@ -1,5 +1,6 @@
 package fr.blockwork.python
 
+import fr.blockwork.i18n.tr
 import kotlin.math.floor
 import kotlin.math.pow
 
@@ -11,15 +12,15 @@ internal class PySequence(items: List<PyValue>) {
     private var depth: Int
 
     init {
-        if (items.size > MAXIMUM_COUNT) fail("la liste est trop longue.")
+        if (items.size > MAXIMUM_COUNT) fail(tr("la liste est trop longue.", "the list is too long."))
         storage = ArrayList(items)
         depth = 1 + (items.maxOfOrNull(::depthOf) ?: 0)
         check()
     }
 
     private fun check() {
-        if (storage.size > MAXIMUM_COUNT) fail("la liste est trop longue.")
-        if (depth > MAXIMUM_DEPTH) fail("trop de listes les unes dans les autres.")
+        if (storage.size > MAXIMUM_COUNT) fail(tr("la liste est trop longue.", "the list is too long."))
+        if (depth > MAXIMUM_DEPTH) fail(tr("trop de listes les unes dans les autres.", "too many lists inside each other."))
     }
 
     operator fun set(index: Int, value: PyValue) {
@@ -83,15 +84,15 @@ internal sealed interface PyValue {
     class Method(val receiver: PyValue, val name: String) : PyValue
 
     val typeName get() = when (this) {
-        None -> "rien (None)"
-        is Bool -> "vrai/faux"
-        is Integer, is Decimal -> "un nombre"
-        is Text -> "un texte"
-        is PyList -> "une liste"
-        is Tuple -> "un groupe de valeurs"
-        is Range -> "un range"
-        is Function, is Builtin, is Method -> "une fonction"
-        Robot -> "le robot"
+        None -> tr("rien (None)", "nothing (None)")
+        is Bool -> tr("vrai/faux", "true/false")
+        is Integer, is Decimal -> tr("un nombre", "a number")
+        is Text -> tr("un texte", "a text")
+        is PyList -> tr("une liste", "a list")
+        is Tuple -> tr("un groupe de valeurs", "a group of values")
+        is Range -> tr("un range", "a range")
+        is Function, is Builtin, is Method -> tr("une fonction", "a function")
+        Robot -> tr("le robot", "the robot")
     }
 
     val isTrue get() = when (this) {
@@ -128,9 +129,9 @@ internal sealed interface PyValue {
         is PyList -> "[" + join(sequence.items, depth) + "]"
         is Tuple -> "(" + join(sequence.items, depth) + if (sequence.items.size == 1) ",)" else ")"
         is Range -> if (range.step == 1L) "range(${range.start}, ${range.stop})" else "range(${range.start}, ${range.stop}, ${range.step})"
-        is Function -> "<fonction ${definition.name}>"
-        is Builtin -> "<fonction $name>"
-        is Method -> "<fonction $name>"
+        is Function -> tr("<fonction ${definition.name}>", "<function ${definition.name}>")
+        is Builtin -> tr("<fonction $name>", "<function $name>")
+        is Method -> tr("<fonction $name>", "<function $name>")
         Robot -> "<robot>"
     }
 
@@ -189,20 +190,20 @@ internal sealed interface PyValue {
             val q = b.number
             if (p != null && q != null) return p < q
             if (a is Text && b is Text) return a.value < b.value
-            fail("on ne peut pas comparer ${a.typeName} avec ${b.typeName}.")
+            fail(tr("on ne peut pas comparer ${a.typeName} avec ${b.typeName}.", "you can't compare ${a.typeName} with ${b.typeName}."))
         }
     }
 }
 
 internal object Arithmetic {
-    private fun tooBig(): Nothing = fail("le nombre est trop grand.")
+    private fun tooBig(): Nothing = fail(tr("le nombre est trop grand.", "the number is too big."))
     private inline fun checked(body: () -> Long): PyValue =
         PyValue.Integer(try { body() } catch (_: ArithmeticException) { tooBig() })
 
     fun negate(value: PyValue): PyValue {
         value.integer?.let { return checked { Math.negateExact(it) } }
         value.number?.let { return PyValue.Decimal(-it) }
-        fail("« - » ne marche pas avec ${value.typeName}.")
+        fail(tr("« - » ne marche pas avec ${value.typeName}.", "“-” does not work with ${value.typeName}."))
     }
 
     fun apply(op: String, a: PyValue, b: PyValue): PyValue {
@@ -215,26 +216,26 @@ internal object Arithmetic {
         val times = x ?: y
         when {
             op == "+" && a is PyValue.Text && b is PyValue.Text -> {
-                if (a.value.length + b.value.length > PyValue.MAXIMUM_TEXT) fail("le texte est trop long.")
+                if (a.value.length + b.value.length > PyValue.MAXIMUM_TEXT) fail(tr("le texte est trop long.", "the text is too long."))
                 return PyValue.Text(a.value + b.value)
             }
             op == "+" && a is PyValue.PyList && b is PyValue.PyList ->
                 return PyValue.PyList(PySequence(a.sequence.items + b.sequence.items))
             op == "*" && times != null && (a is PyValue.Text || b is PyValue.Text) -> {
                 val text = (a as? PyValue.Text ?: b as PyValue.Text).value
-                if (times > 0 && text.length > PyValue.MAXIMUM_TEXT / times) fail("le texte est trop long.")
+                if (times > 0 && text.length > PyValue.MAXIMUM_TEXT / times) fail(tr("le texte est trop long.", "the text is too long."))
                 return PyValue.Text(if (text.isEmpty()) "" else text.repeat(times.coerceAtLeast(0).toInt()))
             }
             op == "*" && times != null && (a is PyValue.PyList || b is PyValue.PyList) -> {
                 val items = (a as? PyValue.PyList ?: b as PyValue.PyList).sequence.items
-                if (times > 0 && items.size > PySequence.MAXIMUM_COUNT / times) fail("la liste est trop longue.")
+                if (times > 0 && items.size > PySequence.MAXIMUM_COUNT / times) fail(tr("la liste est trop longue.", "the list is too long."))
                 val count = if (items.isEmpty()) 0 else times.coerceAtLeast(0).toInt()
                 return PyValue.PyList(PySequence(List(items.size * count) { items[it % items.size] }))
             }
             op == "+" && (a is PyValue.Text || b is PyValue.Text) ->
-                fail("pour coller un texte et ${(if (a is PyValue.Text) b else a).typeName}, utilise str(…) ou f\"…\".")
+                fail(tr("pour coller un texte et ${(if (a is PyValue.Text) b else a).typeName}, utilise str(…) ou f\"…\".", "to join a text and ${(if (a is PyValue.Text) b else a).typeName}, use str(…) or f\"…\"."))
         }
-        fail("« $op » ne marche pas entre ${a.typeName} et ${b.typeName}.")
+        fail(tr("« $op » ne marche pas entre ${a.typeName} et ${b.typeName}.", "“$op” does not work between ${a.typeName} and ${b.typeName}."))
     }
 
     private fun integers(op: String, x: Long, y: Long): PyValue = when {
@@ -242,7 +243,7 @@ internal object Arithmetic {
         op == "-" -> checked { Math.subtractExact(x, y) }
         op == "*" -> checked { Math.multiplyExact(x, y) }
         op == "//" || op == "%" -> {
-            if (y == 0L) fail("on ne peut pas diviser par zéro.")
+            if (y == 0L) fail(tr("on ne peut pas diviser par zéro.", "you can't divide by zero."))
             if (op == "%") PyValue.Integer(Math.floorMod(x, y))
             else if (y == -1L) negate(PyValue.Integer(x))
             else PyValue.Integer(Math.floorDiv(x, y))
@@ -262,7 +263,7 @@ internal object Arithmetic {
     }
 
     private fun decimals(op: String, x: Double, y: Double): PyValue {
-        if (op in setOf("/", "//", "%") && y == 0.0) fail("on ne peut pas diviser par zéro.")
+        if (op in setOf("/", "//", "%") && y == 0.0) fail(tr("on ne peut pas diviser par zéro.", "you can't divide by zero."))
         val result = when (op) {
             "+" -> x + y
             "-" -> x - y
@@ -271,7 +272,7 @@ internal object Arithmetic {
             "//" -> floor(x / y)
             "%" -> x - floor(x / y) * y
             "**" -> x.pow(y)
-            else -> fail("« $op » n'est pas reconnu.")
+            else -> fail(tr("« $op » n'est pas reconnu.", "“$op” is not recognized."))
         }
         return if (result.isFinite()) PyValue.Decimal(result) else tooBig()
     }
@@ -285,14 +286,14 @@ internal object Arithmetic {
         ">=" -> PyValue.isLess(b, a) || PyValue.areEqual(a, b)
         "in" -> contains(b, a)
         "not in" -> !contains(b, a)
-        else -> fail("« $op » n'est pas reconnu.")
+        else -> fail(tr("« $op » n'est pas reconnu.", "“$op” is not recognized."))
     }
 
     private fun contains(container: PyValue, value: PyValue): Boolean = when (container) {
         is PyValue.PyList -> container.sequence.items.any { PyValue.areEqual(it, value) }
         is PyValue.Tuple -> container.sequence.items.any { PyValue.areEqual(it, value) }
         is PyValue.Range -> value.integer?.let { it in container.range } ?: false
-        is PyValue.Text -> (value as? PyValue.Text ?: fail("cherche un texte dans un texte.")).value in container.value
-        else -> fail("« in » ne marche pas avec ${container.typeName}.")
+        is PyValue.Text -> (value as? PyValue.Text ?: fail(tr("cherche un texte dans un texte.", "look for a text inside a text."))).value in container.value
+        else -> fail(tr("« in » ne marche pas avec ${container.typeName}.", "“in” does not work with ${container.typeName}."))
     }
 }

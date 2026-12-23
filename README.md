@@ -43,8 +43,8 @@ swift test
 
 Ou dans Xcode : ouvrir `Packages/BoostCore/Package.swift`, puis ⌘U.
 
-Le glisser-déposer est essayé sur un iPad simulé par `.github/workflows/build-ipad.yml` ; l'essai est dans
-`UITests/DragAndDropTests.swift`.
+Le glisser-déposer et le changement de langue sont essayés sur un iPad simulé par
+`.github/workflows/build-ipad.yml` ; les essais sont dans `UITests/`.
 
 Version Android (Java 17 suffit, sans les outils Android) :
 
@@ -67,13 +67,20 @@ Un petit interpréteur maison : variables, calculs, textes, listes, `if`, `for`,
 Pas de `import`, de classes, de dictionnaires ni de fichiers. Les commandes du robot sont dans
 `Packages/BoostCore/Sources/PythonEngine/RobotLibrary.swift`, et l'aide est dans l'app (bouton « ? »).
 
+## Français et anglais
+
+Le bouton **Français / English** de l'accueil change toute l'app. Au premier lancement, l'app suit la langue de l'appareil.
+Chaque texte est écrit dans les deux langues là où il sert : `tr("Lancer", "Run")`.
+En Python, `robot.avance(2)` et `robot.forward(2)` marchent tous les deux, quelle que soit la langue de l'app.
+
 ## Organisation
 
 | Dossier | Contenu |
 |---|---|
+| `Packages/BoostCore/Sources/Localization` | Choix de la langue, textes en français et en anglais |
 | `Packages/BoostCore/Sources/HubLink` | Couche BLE : codec du protocole, Bluetooth, faux hub, session |
 | `Packages/BoostCore/Sources/BlockEngine` | Modèle des blocs, catalogue, interpréteur, opérations d'édition |
-| `Packages/BoostCore/Sources/PythonEngine` | Interpréteur Python, erreurs en français, aide à la saisie |
+| `Packages/BoostCore/Sources/PythonEngine` | Interpréteur Python, erreurs pour débutants, aide à la saisie |
 | `Packages/BoostCore/Sources/AppCore` | Pont moteur ↔ BLE, sauvegarde des projets, calcul des cibles de dépôt |
 | `App` | App SwiftUI : accueil, éditeur, palette, connexion, sons |
 | `android/core` | Les mêmes couches, réécrites en Kotlin, avec les mêmes tests |

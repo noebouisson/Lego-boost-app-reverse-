@@ -90,6 +90,8 @@ import androidx.compose.ui.unit.sp
 import fr.blockwork.blocks.BlockCategory
 import fr.blockwork.blocks.BlockShape
 import fr.blockwork.blocks.Opcode
+import fr.blockwork.i18n.plural
+import fr.blockwork.i18n.tr
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.min
@@ -190,10 +192,13 @@ object Theme {
         else -> null
     }
 
+    /** Virgule en français, point en anglais. */
+    val decimalSeparator get() = tr(",", ".")
+
     /** Nombre affiché sans décimales inutiles. */
     fun format(value: Double): String =
         if (value == Math.rint(value) && abs(value) < 1e9) value.toLong().toString()
-        else String.format(Locale.ROOT, "%.2f", value).trimEnd('0').trimEnd('.').replace('.', ',')
+        else String.format(Locale.ROOT, "%.2f", value).trimEnd('0').trimEnd('.').replace(".", decimalSeparator)
 
     /** Forme à bouts pointus des blocs « condition ». */
     val pointed: Shape = GenericShape { size, _ ->
@@ -214,9 +219,6 @@ object Theme {
         BlockShape.BOOLEAN -> pointed
     }
 }
-
-/** « 1 bloc », « 2 blocs ». */
-fun plural(count: Int, word: String) = "$count $word${if (count > 1) "s" else ""}"
 
 // MARK: Éléments communs
 
@@ -241,7 +243,7 @@ fun CircleButton(icon: ImageVector, label: String, onClick: () -> Unit) {
 /** Rangée de 3 étoiles, pleines ou vides. */
 @Composable
 fun StarRow(count: Int, size: Dp, modifier: Modifier = Modifier) {
-    Row(modifier.clearAndSetSemantics { contentDescription = "${plural(count, "étoile")} sur 3" }) {
+    Row(modifier.clearAndSetSemantics { contentDescription = tr("${plural(count, "étoile")} sur 3", "${plural(count, "star")} out of 3") }) {
         for (index in 1..3) {
             Icon(if (index <= count) Icons.Rounded.Star else Icons.Rounded.StarBorder, null, Modifier.size(size),
                 tint = if (index <= count) Theme.star else Color.White.copy(alpha = 0.35f))
@@ -281,11 +283,11 @@ fun Question(title: String, message: String? = null, initialText: String? = null
             Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             if (message != null) Text(message, fontSize = 16.sp)
             if (initialText != null) {
-                NameField(field, "Nom", { field = it }, Modifier.focusRequester(focus), Color.White.copy(alpha = 0.1f), ::validate)
+                NameField(field, tr("Nom", "Name"), { field = it }, Modifier.focusRequester(focus), Color.White.copy(alpha = 0.1f), ::validate)
                 LaunchedEffect(Unit) { focus.requestFocus() }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Pill("Annuler", color = Color.White.copy(alpha = 0.12f), onClick = onDismiss)
+                Pill(tr("Annuler", "Cancel"), color = Color.White.copy(alpha = 0.12f), onClick = onDismiss)
                 Pill(confirm, color = color, content = Color.Black, onClick = ::validate)
             }
         }

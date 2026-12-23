@@ -44,6 +44,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import fr.blockwork.i18n.tr
 import fr.blockwork.python.CodeEditing
 import fr.blockwork.python.CodeEditing.Highlight
 
@@ -65,7 +66,7 @@ fun CodeEditor(value: TextFieldValue, onChange: (TextFieldValue) -> Unit, active
         BoxWithConstraints(modifier.clipToBounds()) {
             BasicTextField(value, { onChange(indented(value, it)) },
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).fillMaxWidth()
-                    .semantics { contentDescription = "Code Python" }
+                    .semantics { contentDescription = tr("Code Python", "Python code") }
                     .drawBehind {
                         val result = layout ?: return@drawBehind
                         val top = PADDING.toPx()

@@ -1,4 +1,5 @@
 import Foundation
+import Localization
 
 /// Morceau de code à insérer d'un toucher. « | » marque la place du curseur.
 public struct CodeSnippet: Identifiable, Equatable, Sendable {
@@ -9,14 +10,14 @@ public struct CodeSnippet: Identifiable, Equatable, Sendable {
 
     public var id: String { label }
 
-    public static let all: [CodeSnippet] = [
-        line("avance", "robot.avance(1|)"),
-        line("recule", "robot.recule(1|)"),
-        line("tourne", "robot.tourne(1|)"),
-        line("lumière", "robot.lumiere(\"vert|\")"),
-        line("son", "robot.son(\"bip|\")"),
-        line("attendre", "attendre(1|)"),
-        line("démarre", "robot.demarre()|"),
+    public static var all: [CodeSnippet] { [
+        line(tr("avance", "forward"), tr("robot.avance(1|)", "robot.forward(1|)")),
+        line(tr("recule", "backward"), tr("robot.recule(1|)", "robot.backward(1|)")),
+        line(tr("tourne", "turn"), tr("robot.tourne(1|)", "robot.turn(1|)")),
+        line(tr("lumière", "light"), tr("robot.lumiere(\"vert|\")", "robot.light(\"green|\")")),
+        line(tr("son", "sound"), tr("robot.son(\"bip|\")", "robot.sound(\"beep|\")")),
+        line(tr("attendre", "wait"), tr("attendre(1|)", "wait(1|)")),
+        line(tr("démarre", "start"), tr("robot.demarre()|", "robot.start()|")),
         line("stop", "robot.stop()|"),
         line("for", "for i in range(3|):\n    "),
         line("while", "while |:\n    "),
@@ -24,15 +25,15 @@ public struct CodeSnippet: Identifiable, Equatable, Sendable {
         line("else", "else:\n    |"),
         line("def", "def |():\n    "),
         value("distance", "robot.distance()|"),
-        value("couleur", "robot.couleur()|"),
-        value("bouton", "robot.bouton()|"),
-        value("secoué", "robot.secoue()|"),
+        value(tr("couleur", "color"), tr("robot.couleur()|", "robot.color()|")),
+        value(tr("bouton", "button"), tr("robot.bouton()|", "robot.button()|")),
+        value(tr("secoué", "shaken"), tr("robot.secoue()|", "robot.shaken()|")),
         value("==", " == |"),
         value("<", " < |"),
         value("not", "not |"),
         value("and", " and |"),
         line("print", "print(|)"),
-    ]
+    ] }
 
     private static func line(_ label: String, _ code: String) -> CodeSnippet {
         CodeSnippet(label: label, code: code, isStatement: true)
@@ -167,7 +168,7 @@ public enum CodeEditing {
                 if Keywords.supported.contains(word) {
                     add(start, .keyword)
                 } else if word == PythonLibrary.robotName || PythonLibrary.functions.contains(word)
-                            || (start > 0 && units[start - 1] == 46 && PythonLibrary.robotMethods[word] != nil) {
+                            || (start > 0 && units[start - 1] == 46 && PythonLibrary.command(word) != nil) {
                     add(start, .builtin)
                 }
             } else {

@@ -157,7 +157,7 @@ class BlockEditor(project: Project, private val store: DocumentStore<Project>, p
     fun palette(category: BlockCategory) = BlockCatalog.opcodes(category).filter { allowed == null || it in allowed }
 
     private fun makeBlock(opcode: Opcode) =
-        BlockCatalog.makeBlock(opcode, project.variables.firstOrNull() ?: BlockCatalog.DEFAULT_VARIABLE)
+        BlockCatalog.makeBlock(opcode, project.variables.firstOrNull() ?: BlockCatalog.defaultVariable)
 
     // MARK: Coordonnées et zoom
 
